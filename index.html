@@ -1,0 +1,2343 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pengumuman Nilai ASAS & Perbaikan — SMAN 1 Kadipaten</title>
+
+  <!-- PWA Manifest via Data URI -->
+  <link rel="manifest" href='data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22ASAS%20%26%20Perbaikan%20-%20SMAN%201%20Kadipaten%22%2C%22short_name%22%3A%22ASAS%20SMAN1K%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23ffffff%22%2C%22theme_color%22%3A%22%232563eb%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%2520viewBox%3D%270%200%20100%20100%27%253E%253Crect%2520width%3D%27100%27%2520height%3D%27100%27%2520rx%3D%2722%27%2520fill%3D%27%232563eb%27%2F%253E%253Ctext%2520x%3D%2750%27%2520y%3D%2765%27%2520font-size%3D%2748%27%2520font-family%3D%27sans-serif%27%2520font-weight%3D%27bold%27%2520fill%3D%27white%27%2520text-anchor%3D%27middle%27%3ES1%3C%2Ftext%3E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D' />
+  <meta name="theme-color" content="#2563eb" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS (XLSX) untuk Export & Import Excel Live -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Full-Page Overlay menutupi elemen bawaan Blogger tanpa perlu edit XML */
+    #app-root-wrapper {
+      position: fixed;
+      inset: 0;
+      z-index: 999999;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      background-image:
+        radial-gradient(at 0% 0%, rgba(37, 99, 235, 0.08) 0px, transparent 50%),
+        radial-gradient(at 100% 0%, rgba(16, 185, 129, 0.07) 0px, transparent 50%),
+        radial-gradient(at 50% 100%, rgba(99, 102, 241, 0.06) 0px, transparent 50%);
+      color: #0f172a;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Efek Glassmorphism */
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(226, 232, 240, 0.85);
+      box-shadow: 0 4px 24px -4px rgba(15, 23, 42, 0.05);
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+      box-shadow: 0 2px 12px -2px rgba(15, 23, 42, 0.04);
+    }
+
+    /* Custom Scrollbar */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Tata Letak Responsif: Desktop Fixed Sidebar vs Mobile Floating Bottom Nav */
+    .desktop-sidebar {
+      display: none;
+    }
+    .mobile-bottom-nav {
+      display: flex;
+    }
+    .main-content-area {
+      padding-bottom: 5.5rem;
+    }
+
+    @media (min-width: 1024px) {
+      .desktop-sidebar {
+        display: flex;
+        width: 270px;
+        flex-shrink: 0;
+      }
+      .mobile-bottom-nav {
+        display: none;
+      }
+      .main-content-area {
+        padding-bottom: 2rem;
+      }
+    }
+
+    /* Animasi Halus */
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.25); }
+    }
+    .live-dot {
+      animation: pulse-dot 2s infinite ease-in-out;
+    }
+
+    /* Animasi Splash Loading Screen */
+    @keyframes spin-slow {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .animate-spin-slow {
+      animation: spin-slow 6s linear infinite;
+    }
+
+    /* Animasi Teks Berjalan (Marquee) Kanan ke Kiri & Kiri ke Kanan */
+    @keyframes marquee-rtl {
+      0% { transform: translateX(100%); }
+      100% { transform: translateX(-100%); }
+    }
+    @keyframes marquee-ltr {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+    .animate-marquee-rtl {
+      display: inline-block;
+      white-space: nowrap;
+      animation: marquee-rtl 22s linear infinite;
+    }
+    .animate-marquee-ltr {
+      display: inline-block;
+      white-space: nowrap;
+      animation: marquee-ltr 22s linear infinite;
+    }
+    .marquee-wrapper:hover .animate-marquee-rtl,
+    .marquee-wrapper:hover .animate-marquee-ltr {
+      animation-play-state: paused;
+    }
+
+    /* Dark Mode Overrides untuk Komponen Glass & Utility Classes */
+    #app-root-wrapper.dark-theme {
+      background-color: #090d16;
+      background-image:
+        radial-gradient(at 0% 0%, rgba(37, 99, 235, 0.16) 0px, transparent 50%),
+        radial-gradient(at 100% 0%, rgba(16, 185, 129, 0.12) 0px, transparent 50%),
+        radial-gradient(at 50% 100%, rgba(99, 102, 241, 0.14) 0px, transparent 50%);
+      color: #f1f5f9;
+    }
+    #app-root-wrapper.dark-theme .glass-panel {
+      background: rgba(15, 23, 42, 0.85);
+      border-color: rgba(51, 65, 85, 0.8);
+      box-shadow: 0 4px 24px -4px rgba(0, 0, 0, 0.45);
+    }
+    #app-root-wrapper.dark-theme .glass-card {
+      background: rgba(30, 41, 59, 0.88);
+      border-color: rgba(51, 65, 85, 0.85);
+      box-shadow: 0 2px 12px -2px rgba(0, 0, 0, 0.35);
+    }
+    #app-root-wrapper.dark-theme .text-slate-900,
+    #app-root-wrapper.dark-theme .text-slate-800 {
+      color: #f8fafc !important;
+    }
+    #app-root-wrapper.dark-theme .text-slate-700,
+    #app-root-wrapper.dark-theme .text-slate-600 {
+      color: #cbd5e1 !important;
+    }
+    #app-root-wrapper.dark-theme .text-slate-500,
+    #app-root-wrapper.dark-theme .text-slate-400 {
+      color: #94a3b8 !important;
+    }
+    #app-root-wrapper.dark-theme .bg-white,
+    #app-root-wrapper.dark-theme .bg-white\/90,
+    #app-root-wrapper.dark-theme .bg-white\/60 {
+      background-color: rgba(15, 23, 42, 0.92) !important;
+    }
+    #app-root-wrapper.dark-theme .bg-slate-50,
+    #app-root-wrapper.dark-theme .bg-slate-50\/90,
+    #app-root-wrapper.dark-theme .bg-slate-100,
+    #app-root-wrapper.dark-theme .bg-slate-100\/90 {
+      background-color: rgba(30, 41, 59, 0.85) !important;
+    }
+    #app-root-wrapper.dark-theme .border-slate-200,
+    #app-root-wrapper.dark-theme .border-slate-200\/80,
+    #app-root-wrapper.dark-theme .border-slate-200\/70,
+    #app-root-wrapper.dark-theme .border-slate-300,
+    #app-root-wrapper.dark-theme .divide-slate-200\/70 > :not([hidden]) ~ :not([hidden]) {
+      border-color: rgba(51, 65, 85, 0.85) !important;
+    }
+    #app-root-wrapper.dark-theme input,
+    #app-root-wrapper.dark-theme select,
+    #app-root-wrapper.dark-theme textarea {
+      background-color: #0f172a !important;
+      color: #f8fafc !important;
+      border-color: #334155 !important;
+    }
+    #app-root-wrapper.dark-theme .bg-blue-50\/60,
+    #app-root-wrapper.dark-theme .bg-blue-50\/40,
+    #app-root-wrapper.dark-theme .bg-blue-50\/70 {
+      background-color: rgba(30, 58, 138, 0.32) !important;
+    }
+    #app-root-wrapper.dark-theme .text-blue-800,
+    #app-root-wrapper.dark-theme .text-blue-900,
+    #app-root-wrapper.dark-theme .text-blue-700 {
+      color: #93c5fd !important;
+    }
+    #app-root-wrapper.dark-theme .bg-amber-50 {
+      background-color: rgba(120, 53, 15, 0.35) !important;
+      color: #fde68a !important;
+      border-color: rgba(217, 119, 6, 0.45) !important;
+    }
+    #app-root-wrapper.dark-theme .bg-sky-50\/70 {
+      background-color: rgba(12, 74, 110, 0.35) !important;
+      color: #bae6fd !important;
+      border-color: rgba(2, 132, 199, 0.45) !important;
+    }
+  </style>
+</head>
+<body>
+  <div id="app-root-wrapper">
+    <!-- SPLASH SCREEN LOADING ANIMASI (0% - 100%) SAAT MEMBUKA LINK DEPLOY -->
+    <div id="initial-splash-loader" class="fixed inset-0 z-[1000001] bg-slate-950/95 backdrop-blur-xl flex flex-col items-center justify-center p-6 text-white transition-opacity duration-500">
+      <div class="relative w-24 h-24 mb-6 flex items-center justify-center">
+        <div class="absolute inset-0 rounded-3xl border-2 border-dashed border-blue-400/50 animate-spin-slow"></div>
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center font-extrabold text-2xl shadow-2xl shadow-blue-600/40">
+          S1
+        </div>
+      </div>
+
+      <h2 id="splash-app-title" class="text-base sm:text-lg font-extrabold tracking-tight text-white text-center">
+        Portal Nilai ASAS & Perbaikan — SMAN 1 Kadipaten
+      </h2>
+      <p class="text-xs sm:text-sm text-blue-200/90 font-medium mt-1.5 text-center animate-pulse">
+        Mohon bersabar, sedang diproses...
+      </p>
+
+      <!-- Progress Bar & Persentase Bergerak -->
+      <div class="w-full max-w-xs mt-6">
+        <div class="flex items-center justify-between text-xs font-extrabold mb-2">
+          <span class="text-slate-400">Menyesuaikan Tampilan</span>
+          <span id="splash-percent-text" class="text-blue-400 tabular-nums">0%</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-700/80">
+          <div id="splash-progress-bar" class="h-full bg-gradient-to-r from-blue-500 via-indigo-500 to-emerald-400 rounded-full transition-all duration-100 ease-out" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Banner Mode Preview (Hanya muncul saat IS_PREVIEW === true) -->
+    <div id="preview-banner" class="hidden bg-amber-500 text-white text-xs font-semibold px-4 py-2 flex items-center justify-between gap-2 z-50 shadow-sm">
+      <div class="flex items-center gap-2">
+        <span class="px-2 py-0.5 bg-white/20 rounded-full uppercase tracking-wider text-[10px] font-bold">Mode Preview Aktif</span>
+        <span class="hidden sm:inline">Menggunakan memori lokal sementara. Ubah <code>IS_PREVIEW = false</code> untuk koneksi 100% Supabase.</span>
+      </div>
+      <button onclick="openLoginModal()" id="preview-quick-login-btn" class="bg-white text-amber-700 hover:bg-amber-50 px-3 py-1 rounded-lg text-xs font-bold transition shadow-sm">
+        Login Admin Demo
+      </button>
+    </div>
+
+    <!-- Container Utama Layout -->
+    <div class="flex flex-1 overflow-hidden relative">
+      <!-- DESKTOP FIXED SIDEBAR -->
+      <aside class="desktop-sidebar glass-panel border-r border-slate-200/80 flex-col justify-between p-5 z-20">
+        <div>
+          <!-- Brand Header -->
+          <div class="flex items-center justify-between gap-2 pb-5 mb-5 border-b border-slate-200/70">
+            <div class="flex items-center gap-3 min-w-0">
+              <div id="sidebar-brand-badge" class="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center font-extrabold text-lg shadow-md shadow-blue-600/20 shrink-0 overflow-hidden">
+                S1
+              </div>
+              <div class="min-w-0">
+                <h1 id="sidebar-brand-title" class="font-extrabold text-slate-900 text-sm leading-tight truncate">SMAN 1 KADIPATEN</h1>
+                <p id="sidebar-brand-subtitle" class="text-[11px] font-medium text-slate-500 truncate">Portal Nilai ASAS & Remedial</p>
+              </div>
+            </div>
+            <button type="button" onclick="openDesktopLogoPicker()" id="desktop-quick-logo-btn" title="Ganti Logo Live Desktop"
+              class="hidden p-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/80 transition shrink-0">
+              <i data-lucide="image-plus" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <input type="file" id="desktop-logo-file-input" accept="image/*" onchange="handleDesktopLogoFileChange(event)" class="hidden" />
+        </div>
+        <!-- Status Autentikasi & Live Indicator -->
+        <div class="space-y-2.5 pt-4 border-t border-slate-200/70">
+          <!-- Tombol Pengalih Tema Terang / Gelap (Desktop) -->
+          <button onclick="toggleThemeMode()" id="desktop-theme-toggle-btn"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100/90 hover:bg-slate-200/80 border border-slate-200/80 flex items-center justify-between text-xs font-bold text-slate-700 transition">
+            <span class="flex items-center gap-2">
+              <i data-lucide="moon" id="desktop-theme-icon" class="w-4 h-4 text-indigo-600"></i>
+              <span id="desktop-theme-label">Mode Gelap</span>
+            </span>
+            <span class="px-2 py-0.5 rounded-md bg-white text-[10px] font-extrabold text-slate-500 border border-slate-200">Tema</span>
+          </button>
+
+          <div class="px-3.5 py-2.5 rounded-xl bg-emerald-50/80 border border-emerald-200/70 flex items-center gap-2.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 live-dot"></span>
+            <div>
+              <p class="text-xs font-bold text-emerald-800">Sinkronisasi Live</p>
+              <p class="text-[10px] text-emerald-600" id="realtime-status-text">Terhubung Real-time</p>
+            </div>
+          </div>
+
+          <div id="sidebar-auth-box"></div>
+        </div>
+      </aside>
+
+      <!-- KONTEN UTAMA -->
+      <main class="flex-1 overflow-y-auto custom-scroll main-content-area p-3 sm:p-5 lg:p-6">
+        <!-- Mobile Top Header -->
+        <header class="lg:hidden glass-panel rounded-2xl p-3.5 mb-5 flex items-center justify-between">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div id="mobile-brand-badge" class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center font-extrabold text-sm shrink-0 overflow-hidden">
+              S1
+            </div>
+            <div class="min-w-0">
+              <h1 id="mobile-brand-title" class="font-extrabold text-slate-900 text-xs sm:text-sm truncate">SMAN 1 KADIPATEN</h1>
+              <p id="mobile-brand-subtitle" class="text-[10px] text-slate-500 flex items-center gap-1 truncate">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 live-dot shrink-0"></span> Live Pengumuman ASAS
+              </p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="toggleThemeMode()" title="Ganti Tema Terang/Gelap"
+              class="p-2 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 hover:bg-slate-200 transition">
+              <i data-lucide="moon" id="mobile-theme-icon" class="w-4 h-4"></i>
+            </button>
+            <div id="mobile-header-auth"></div>
+          </div>
+        </header>
+
+        <!-- Dynamic View Container -->
+        <div id="view-container" class="w-full max-w-[1440px] mx-auto space-y-5"></div>
+
+        <!-- FOOTER KREDIT PALING BAWAH (DAPAT DIEDIT / DIHAPUS ADMIN) -->
+        <footer id="app-bottom-footer" class="w-full max-w-[1440px] mx-auto mt-8 pt-4 pb-2 border-t border-slate-200/70 text-center">
+          <p id="app-footer-text" class="text-xs font-bold text-slate-500 tracking-wide">
+            Kreatif by Asep Sahidin
+          </p>
+        </footer>
+      </main>
+    </div>
+
+    <!-- MOBILE FLOATING BOTTOM NAVIGATION BAR -->
+    <nav class="mobile-bottom-nav fixed bottom-3 left-3 right-3 glass-panel rounded-2xl px-2 py-2 justify-around items-center shadow-xl border border-slate-200/90 z-40" id="mobile-nav-container">
+      <!-- Di-render dinamis -->
+    </nav>
+
+    <!-- MODAL LOGIN ADMIN -->
+    <div id="login-modal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div class="glass-card rounded-3xl w-full max-w-md p-6 sm:p-8 relative animate-fade-in">
+        <button onclick="closeLoginModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700 p-1.5 rounded-xl hover:bg-slate-100 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+
+        <div class="flex items-center gap-3 mb-6">
+          <div class="w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center shadow-lg shadow-blue-600/25">
+            <i data-lucide="shield-check" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">Login Guru / Admin</h2>
+            <p class="text-xs text-slate-500">SMAN 1 Kadipaten • Kelola Nilai ASAS</p>
+          </div>
+        </div>
+
+        <form id="admin-login-form" onsubmit="handleAdminLogin(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Email Guru / Admin</label>
+            <input type="email" id="login-email" required placeholder="guru@sman1kadipaten.sch.id"
+              class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-white/90 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Password</label>
+            <input type="password" id="login-password" required placeholder="••••••••"
+              class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-white/90 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" />
+          </div>
+
+          <div id="login-error-msg" class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 px-3.5 py-2.5 rounded-xl"></div>
+
+          <button type="submit" id="login-submit-btn" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-lg shadow-blue-600/20 transition flex items-center justify-center gap-2">
+            <i data-lucide="log-in" class="w-4 h-4"></i> Masuk ke Panel Admin
+          </button>
+        </form>
+
+        <!-- Pintasan Login Demo (Hanya tampil jika IS_PREVIEW === true) -->
+        <div id="preview-login-box" class="hidden mt-5 pt-4 border-t border-slate-200/80">
+          <p class="text-[11px] font-semibold text-amber-700 mb-2 flex items-center gap-1.5">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Mode Preview: Masuk Instan Tanpa Password
+          </p>
+          <button type="button" onclick="quickPreviewAdminLogin()" class="w-full py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-bold text-xs transition">
+            Masuk sebagai Admin Demo (Guru SMAN 1 Kadipaten)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL EDIT / UPDATE PERBAIKAN CEPAT -->
+    <div id="remedial-modal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div class="glass-card rounded-3xl w-full max-w-lg p-6 sm:p-7 relative">
+        <button onclick="closeRemedialModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700 p-1.5 rounded-xl hover:bg-slate-100 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+
+        <h3 class="text-lg font-extrabold text-slate-900 mb-1">Update Nilai & Status Perbaikan</h3>
+        <p class="text-xs text-slate-500 mb-5" id="remedial-modal-subtitle">Siswa: -</p>
+
+        <form onsubmit="handleSaveRemedial(event)" class="space-y-4">
+          <input type="hidden" id="edit-nilai-id" />
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Nilai Awal ASAS</label>
+              <input type="number" step="0.01" id="edit-nilai-awal" oninput="recalcModalNilaiAkhir()" required
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Nilai Perbaikan</label>
+              <input type="number" step="0.01" id="edit-nilai-perbaikan" oninput="recalcModalNilaiAkhir()" placeholder="Kosongkan jika belum"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Akumulasi Kehadiran (% / Nilai)</label>
+              <input type="number" step="0.01" id="edit-nilai-kehadiran" oninput="recalcModalNilaiAkhir()" required
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Nilai Akhir ASAS</label>
+              <input type="number" step="0.01" id="edit-nilai-akhir" required
+                class="w-full px-3.5 py-2.5 rounded-xl border border-blue-200 bg-blue-50/60 text-sm font-extrabold text-blue-800 focus:ring-2 focus:ring-blue-500 outline-none" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Status Kelulusan / Perbaikan</label>
+            <select id="edit-status" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none">
+              <option value="LULUS">LULUS</option>
+              <option value="SUDAH PERBAIKAN">SUDAH PERBAIKAN</option>
+              <option value="HARUS PERBAIKAN">HARUS PERBAIKAN</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Rincian Apa Saja yang Harus Diperbaiki</label>
+            <textarea id="edit-detail-perbaikan" rows="3" placeholder="Contoh: Mengerjakan ulang soal uraian Bab 2 & mengumpulkan tugas rangkuman..."
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:ring-2 focus:ring-blue-500 outline-none"></textarea>
+          </div>
+
+          <div class="flex justify-end gap-2.5 pt-2">
+            <button type="button" onclick="closeRemedialModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs hover:bg-slate-50 transition">
+              Batal
+            </button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md shadow-blue-600/20 transition">
+              Simpan Perubahan Live
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast-box" class="hidden fixed top-5 right-5 z-[1000000] max-w-sm glass-card border-l-4 border-blue-600 rounded-2xl px-4 py-3 shadow-xl flex items-center gap-3 transition-all">
+      <i data-lucide="info" class="w-5 h-5 text-blue-600 shrink-0"></i>
+      <p id="toast-message" class="text-xs font-semibold text-slate-800"></p>
+    </div>
+  </div>
+
+  <!-- SCRIPT UTAMA (MODULE) -->
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
+
+    // =========================================================================
+    // 1. KONFIGURASI APLIKASI & SAKLAR DEPLOYMENT
+    // =========================================================================
+    const IS_PREVIEW = true; // Ubah menjadi false SAAT DEPLOY agar mode preview & data dummy hilang dan terhubung 100% ke Supabase
+    const SUPABASE_URL = "https://tjkntpgslocwzkisffnv.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_7ZOItOzBisNXULwlvZJg4A_kXG5W_Gf";
+
+    // =========================================================================
+    // 2. REGISTRASI SERVICE WORKER PWA SECARA DINAMIS (BLOB)
+    // =========================================================================
+    if ('serviceWorker' in navigator) {
+      const swCode = `
+        const CACHE_NAME = 'asas-sman1kadipaten-v1';
+        self.addEventListener('install', (e) => self.skipWaiting());
+        self.addEventListener('activate', (e) => e.waitUntil(clients.claim()));
+        self.addEventListener('fetch', (e) => {
+          e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+        });
+      `;
+      const blob = new Blob([swCode], { type: 'application/javascript' });
+      const swUrl = URL.createObjectURL(blob);
+      navigator.serviceWorker.register(swUrl).catch(() => {});
+    }
+
+    // =========================================================================
+    // 3. STATE GLOBAL APLIKASI
+    // =========================================================================
+    let supabase = null;
+    let currentAdmin = null;
+    let activeTab = 'dashboard';
+
+    let mapelList = [];
+    let nilaiList = [];
+
+    const DEFAULT_UI_SETTINGS = {
+      id: 'default',
+      kode_logo: 'S1',
+      url_logo: '',
+      nama_aplikasi: 'SMAN 1 KADIPATEN',
+      subjudul_aplikasi: 'Portal Nilai ASAS & Remedial',
+      badge_hero: 'PENGUMUMAN RESMI LIVE • SMAN 1 KADIPATEN',
+      judul_dasbor: 'Hasil Nilai ASAS & Daftar Perbaikan Siswa',
+      deskripsi_dasbor: 'Silakan pilih Mata Pelajaran terlebih dahulu, kemudian pilih Kelas untuk melihat status kelulusan dan rincian tugas perbaikan.',
+      teks_berjalan: 'Selamat Datang di Portal Pengumuman Nilai ASAS & Hasil Perbaikan SMAN 1 Kadipaten — Pantau hasil nilai dan rincian remedial secara real-time.',
+      arah_teks_berjalan: 'rtl',
+      teks_footer: 'Kreatif by Asep Sahidin'
+    };
+    let uiSettings = { ...DEFAULT_UI_SETTINGS };
+
+    let selectedMapelId = '';
+    let selectedKelas = '';
+    let searchKeyword = '';
+    let statusFilter = 'ALL';
+    let isDarkMode = false;
+
+    // =========================================================================
+    // 3B. ANIMASI SPLASH LOADING (0% - 100%) & TEMA TERANG / GELAP
+    // =========================================================================
+    function runInitialSplashAnimation() {
+      const splash = document.getElementById('initial-splash-loader');
+      const bar = document.getElementById('splash-progress-bar');
+      const pctText = document.getElementById('splash-percent-text');
+      if (!splash || !bar || !pctText) return;
+
+      let progress = 0;
+      const timer = setInterval(() => {
+        const step = progress < 65 ? Math.floor(Math.random() * 9) + 6 : Math.floor(Math.random() * 6) + 3;
+        progress = Math.min(100, progress + step);
+        bar.style.width = progress + '%';
+        pctText.textContent = progress + '%';
+
+        if (progress >= 100) {
+          clearInterval(timer);
+          setTimeout(() => {
+            splash.classList.add('opacity-0', 'pointer-events-none');
+            setTimeout(() => splash.remove(), 450);
+          }, 260);
+        }
+      }, 45);
+    }
+
+    window.toggleThemeMode = () => {
+      isDarkMode = !isDarkMode;
+      const wrapper = document.getElementById('app-root-wrapper');
+      const desktopIcon = document.getElementById('desktop-theme-icon');
+      const desktopLabel = document.getElementById('desktop-theme-label');
+      const mobileIcon = document.getElementById('mobile-theme-icon');
+
+      if (isDarkMode) {
+        wrapper.classList.add('dark-theme');
+        if (desktopIcon) desktopIcon.setAttribute('data-lucide', 'sun');
+        if (desktopLabel) desktopLabel.textContent = 'Mode Terang';
+        if (mobileIcon) mobileIcon.setAttribute('data-lucide', 'sun');
+      } else {
+        wrapper.classList.remove('dark-theme');
+        if (desktopIcon) desktopIcon.setAttribute('data-lucide', 'moon');
+        if (desktopLabel) desktopLabel.textContent = 'Mode Gelap';
+        if (mobileIcon) mobileIcon.setAttribute('data-lucide', 'moon');
+      }
+      lucide.createIcons();
+    };
+
+    // =========================================================================
+    // 4. INISIALISASI MODE PREVIEW vs MODE PRODUKSI (SUPABASE)
+    // =========================================================================
+    async function initApp() {
+      runInitialSplashAnimation();
+      if (IS_PREVIEW) {
+        document.getElementById('preview-banner').classList.remove('hidden');
+        document.getElementById('preview-login-box').classList.remove('hidden');
+        document.getElementById('realtime-status-text').textContent = 'Simulasi Live (Preview)';
+
+        mapelList = [
+          {
+            id: 'mapel-demo-1',
+            nama_mapel: 'Matematika Wajib',
+            guru_pengampu: 'Drs. H. Dedi Supriadi, M.Pd.',
+            kkm: 75,
+            kelas_terhubung: ['X-1', 'X-2', 'XI-1']
+          },
+          {
+            id: 'mapel-demo-2',
+            nama_mapel: 'Pendidikan Jasmani (PJOK)',
+            guru_pengampu: 'Rizky Pratama, S.Pd.',
+            kkm: 78,
+            kelas_terhubung: ['X-1', 'XI-1', 'XII-1']
+          }
+        ];
+
+        nilaiList = [
+          {
+            id: 'nilai-demo-1',
+            mapel_id: 'mapel-demo-1',
+            nisn: '0081234561',
+            nama_siswa: 'Alya Putri Ramadhani',
+            kelas: 'X-1',
+            nilai_awal: 86,
+            nilai_perbaikan: null,
+            nilai_kehadiran: 95,
+            nilai_akhir: 88,
+            status: 'LULUS',
+            detail_perbaikan: '-',
+            updated_at: new Date().toISOString()
+          },
+          {
+            id: 'nilai-demo-2',
+            mapel_id: 'mapel-demo-1',
+            nisn: '0081234562',
+            nama_siswa: 'Muhammad Fajar Nugraha',
+            kelas: 'X-1',
+            nilai_awal: 64,
+            nilai_perbaikan: 78,
+            nilai_kehadiran: 90,
+            nilai_akhir: 80,
+            status: 'SUDAH PERBAIKAN',
+            detail_perbaikan: 'Telah menyelesaikan soal ulang Trigonometri & tugas Bab 3.',
+            updated_at: new Date().toISOString()
+          }
+        ];
+
+        if (mapelList.length > 0) {
+          selectedMapelId = mapelList[0].id;
+          selectedKelas = mapelList[0].kelas_terhubung[0] || '';
+        }
+
+        renderAll();
+      } else {
+        try {
+          supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+          const { data: { session } } = await supabase.auth.getSession();
+          currentAdmin = session ? session.user : null;
+
+          supabase.auth.onAuthStateChange((_event, session) => {
+            currentAdmin = session ? session.user : null;
+            if (!currentAdmin && activeTab !== 'dashboard') {
+              activeTab = 'dashboard';
+            }
+            renderAll();
+          });
+
+          await fetchSupabaseData();
+          setupSupabaseRealtime();
+          renderAll();
+        } catch (err) {
+          console.error('Supabase Init Error:', err);
+          showToast('Gagal terhubung ke Supabase. Periksa URL & Anon Key Anda.');
+        }
+      }
+    }
+
+    async function fetchSupabaseData() {
+      if (IS_PREVIEW || !supabase) return;
+
+      const [resMapel, resNilai, resSettings] = await Promise.all([
+        supabase.from('mata_pelajaran').select('*').order('nama_mapel', { ascending: true }),
+        supabase.from('nilai_asas').select('*').order('nama_siswa', { ascending: true }),
+        supabase.from('pengaturan_tampilan').select('*').eq('id', 'default').maybeSingle()
+      ]);
+
+      if (resMapel.error) throw resMapel.error;
+      if (resNilai.error) throw resNilai.error;
+
+      mapelList = resMapel.data || [];
+      nilaiList = resNilai.data || [];
+      if (resSettings && resSettings.data) {
+        uiSettings = { ...DEFAULT_UI_SETTINGS, ...resSettings.data };
+      }
+
+      if (!selectedMapelId && mapelList.length > 0) {
+        selectedMapelId = mapelList[0].id;
+        const kelasArr = mapelList[0].kelas_terhubung || [];
+        selectedKelas = kelasArr.length > 0 ? kelasArr[0] : '';
+      } else if (selectedMapelId) {
+        const currentMapel = mapelList.find(m => m.id === selectedMapelId);
+        if (!currentMapel) {
+          selectedMapelId = mapelList[0]?.id || '';
+          selectedKelas = mapelList[0]?.kelas_terhubung?.[0] || '';
+        } else if (selectedKelas && !(currentMapel.kelas_terhubung || []).includes(selectedKelas)) {
+          selectedKelas = (currentMapel.kelas_terhubung || [])[0] || '';
+        }
+      }
+    }
+
+    function setupSupabaseRealtime() {
+      if (IS_PREVIEW || !supabase) return;
+
+      supabase
+        .channel('public-asas-live')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'mata_pelajaran' }, async () => {
+          await fetchSupabaseData();
+          renderAll();
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'nilai_asas' }, async () => {
+          await fetchSupabaseData();
+          renderAll();
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'pengaturan_tampilan' }, async () => {
+          await fetchSupabaseData();
+          renderAll();
+        })
+        .subscribe((status) => {
+          const el = document.getElementById('realtime-status-text');
+          if (el) {
+            el.textContent = status === 'SUBSCRIBED' ? 'Live Database Aktif' : 'Menghubungkan...';
+          }
+        });
+    }
+
+    // =========================================================================
+    // 5. FUNGSI AUTENTIKASI ADMIN
+    // =========================================================================
+    window.openLoginModal = () => {
+      document.getElementById('login-error-msg').classList.add('hidden');
+      document.getElementById('login-modal').classList.remove('hidden');
+      lucide.createIcons();
+    };
+
+    window.closeLoginModal = () => {
+      document.getElementById('login-modal').classList.add('hidden');
+    };
+
+    window.quickPreviewAdminLogin = () => {
+      if (!IS_PREVIEW) return;
+      currentAdmin = { email: 'admin.guru@sman1kadipaten.sch.id', role: 'authenticated' };
+      activeTab = 'input-nilai';
+      closeLoginModal();
+      showToast('Berhasil masuk sebagai Admin (Mode Preview).');
+      renderAll();
+    };
+
+    window.handleAdminLogin = async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      const errBox = document.getElementById('login-error-msg');
+      const btn = document.getElementById('login-submit-btn');
+
+      errBox.classList.add('hidden');
+
+      if (IS_PREVIEW) {
+        currentAdmin = { email: email || 'admin@sman1kadipaten.sch.id' };
+        activeTab = 'input-nilai';
+        closeLoginModal();
+        showToast('Berhasil masuk ke Panel Admin (Mode Preview).');
+        renderAll();
+        return;
+      }
+
+      try {
+        btn.disabled = true;
+        btn.innerHTML = 'Memverifikasi...';
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+
+        currentAdmin = data.user;
+        activeTab = 'input-nilai';
+        closeLoginModal();
+        showToast('Selamat datang! Berhasil masuk ke Panel Guru/Admin.');
+        renderAll();
+      } catch (err) {
+        errBox.textContent = err.message || 'Email atau password salah.';
+        errBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i data-lucide="log-in" class="w-4 h-4"></i> Masuk ke Panel Admin';
+        lucide.createIcons();
+      }
+    };
+
+    window.handleAdminLogout = async () => {
+      if (IS_PREVIEW) {
+        currentAdmin = null;
+        activeTab = 'dashboard';
+        showToast('Anda telah keluar dari Panel Admin.');
+        renderAll();
+        return;
+      }
+
+      try {
+        await supabase.auth.signOut();
+        currentAdmin = null;
+        activeTab = 'dashboard';
+        showToast('Berhasil keluar dari sesi Admin.');
+        renderAll();
+      } catch (err) {
+        showToast('Gagal logout: ' + err.message);
+      }
+    };
+
+    // =========================================================================
+    // 6. NAVIGASI & RENDER UI UTAMA
+    // =========================================================================
+    window.switchTab = (tabName) => {
+      activeTab = tabName;
+      renderAll();
+    };
+
+    function applyBrandingAndFooter() {
+      const s = uiSettings || DEFAULT_UI_SETTINGS;
+      const logoCode = (s.kode_logo || 'S1').toUpperCase();
+      const logoUrl = (s.url_logo || '').trim();
+
+      const renderBadgeContent = (containerEl) => {
+        if (!containerEl) return;
+        if (logoUrl) {
+          containerEl.innerHTML = `<img src="${escapeHtml(logoUrl)}" alt="Logo" class="w-full h-full object-cover" />`;
+        } else {
+          containerEl.textContent = logoCode;
+        }
+      };
+
+      renderBadgeContent(document.getElementById('sidebar-brand-badge'));
+      renderBadgeContent(document.getElementById('mobile-brand-badge'));
+
+      const sidebarTitle = document.getElementById('sidebar-brand-title');
+      const sidebarSub = document.getElementById('sidebar-brand-subtitle');
+      const mobileTitle = document.getElementById('mobile-brand-title');
+      const mobileSub = document.getElementById('mobile-brand-subtitle');
+      const splashTitle = document.getElementById('splash-app-title');
+      const desktopLogoBtn = document.getElementById('desktop-quick-logo-btn');
+
+      if (sidebarTitle) sidebarTitle.textContent = s.nama_aplikasi || 'SMAN 1 KADIPATEN';
+      if (sidebarSub) sidebarSub.textContent = s.subjudul_aplikasi || 'Portal Nilai ASAS & Remedial';
+      if (mobileTitle) mobileTitle.textContent = s.nama_aplikasi || 'SMAN 1 KADIPATEN';
+      if (mobileSub) {
+        mobileSub.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 live-dot shrink-0"></span> ${escapeHtml(s.subjudul_aplikasi || 'Live Pengumuman ASAS')}`;
+      }
+      if (splashTitle) splashTitle.textContent = `${s.nama_aplikasi || 'SMAN 1 KADIPATEN'} — ${s.subjudul_aplikasi || 'Portal Nilai ASAS & Perbaikan'}`;
+
+      if (desktopLogoBtn) {
+        if (currentAdmin) {
+          desktopLogoBtn.classList.remove('hidden');
+        } else {
+          desktopLogoBtn.classList.add('hidden');
+        }
+      }
+
+      const footerEl = document.getElementById('app-bottom-footer');
+      const footerTextEl = document.getElementById('app-footer-text');
+      const footerVal = (s.teks_footer || '').trim();
+      if (footerEl && footerTextEl) {
+        if (footerVal) {
+          footerTextEl.textContent = footerVal;
+          footerEl.classList.remove('hidden');
+        } else {
+          footerEl.classList.add('hidden');
+        }
+      }
+    }
+
+    window.openDesktopLogoPicker = () => {
+      if (!currentAdmin) {
+        showToast('Silakan login sebagai Admin terlebih dahulu.');
+        return;
+      }
+      const input = document.getElementById('desktop-logo-file-input');
+      if (input) {
+        input.value = '';
+        input.click();
+      }
+    };
+
+    window.handleDesktopLogoFileChange = (event) => {
+      const file = event?.target?.files?.[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        showToast('Pilih file gambar (PNG, JPG, WebP, atau SVG).');
+        return;
+      }
+      if (file.size > 1500000) {
+        showToast('Ukuran gambar maksimal 1.5 MB agar tersimpan lancar.');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const dataUrl = String(reader.result || '');
+        uiSettings = { ...uiSettings, url_logo: dataUrl };
+
+        const urlInput = document.getElementById('set-url-logo');
+        if (urlInput) urlInput.value = dataUrl;
+
+        if (!IS_PREVIEW && supabase) {
+          try {
+            const { error } = await supabase.from('pengaturan_tampilan').upsert([uiSettings]);
+            if (error) throw error;
+          } catch (err) {
+            showToast('Gagal menyimpan logo ke Supabase: ' + err.message);
+          }
+        }
+
+        showToast('Logo berhasil diganti secara live dari Desktop!');
+        renderAll();
+      };
+      reader.readAsDataURL(file);
+    };
+
+    function renderAll() {
+      applyBrandingAndFooter();
+      renderNavigation();
+      renderMainView();
+      lucide.createIcons();
+    }
+
+    function renderNavigation() {
+      const sidebarAuthBox = document.getElementById('sidebar-auth-box');
+      const mobileHeaderAuth = document.getElementById('mobile-header-auth');
+      const mobileNavContainer = document.getElementById('mobile-nav-container');
+
+      if (currentAdmin) {
+        if (sidebarAuthBox) {
+          sidebarAuthBox.innerHTML = `
+            <div class="p-3 rounded-2xl bg-blue-50/80 border border-blue-200/70 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-extrabold uppercase text-blue-700">Mode Admin Aktif</span>
+                <button type="button" onclick="handleAdminLogout()" class="text-[11px] font-bold text-rose-600 hover:underline">Keluar</button>
+              </div>
+              <p class="text-[11px] font-semibold text-slate-700 truncate">${escapeHtml(currentAdmin.email || 'Admin')}</p>
+            </div>
+          `;
+        }
+        if (mobileHeaderAuth) {
+          mobileHeaderAuth.innerHTML = `
+            <button type="button" onclick="handleAdminLogout()" class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 text-xs font-bold">
+              Keluar
+            </button>
+          `;
+        }
+      } else {
+        if (sidebarAuthBox) {
+          sidebarAuthBox.innerHTML = `
+            <button type="button" onclick="openLoginModal()" class="w-full py-2.5 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md shadow-blue-600/20 transition flex items-center justify-center gap-2">
+              <i data-lucide="log-in" class="w-4 h-4"></i> Login Guru / Admin
+            </button>
+          `;
+        }
+        if (mobileHeaderAuth) {
+          mobileHeaderAuth.innerHTML = `
+            <button type="button" onclick="openLoginModal()" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold shadow-sm">
+              Login Admin
+            </button>
+          `;
+        }
+      }
+
+      if (mobileNavContainer) {
+        const navItems = currentAdmin
+          ? [
+              { id: 'dashboard', label: 'Dasbor', icon: 'layout-dashboard' },
+              { id: 'input-nilai', label: 'Nilai', icon: 'file-plus-2' },
+              { id: 'kelola-mapel', label: 'Mapel', icon: 'book-open' },
+              { id: 'export-xlsx', label: 'Excel', icon: 'file-spreadsheet' },
+              { id: 'pengaturan-tampilan', label: 'Tampilan', icon: 'sliders-horizontal' }
+            ]
+          : [
+              { id: 'dashboard', label: 'Dasbor Live', icon: 'layout-dashboard' }
+            ];
+
+        mobileNavContainer.innerHTML = navItems.map(item => {
+          const isActive = activeTab === item.id;
+          return `
+            <button type="button" onclick="switchTab('${item.id}')"
+              class="flex flex-col items-center justify-center py-1.5 px-2.5 rounded-xl text-[10px] font-bold transition ${
+                isActive
+                  ? 'bg-blue-600 text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-100'
+              }">
+              <i data-lucide="${item.icon}" class="w-4 h-4 mb-0.5"></i>
+              <span>${item.label}</span>
+            </button>
+          `;
+        }).join('');
+      }
+    }
+
+    function renderMainView() {
+      const container = document.getElementById('view-container');
+      if (!container) return;
+
+      if (!currentAdmin && activeTab !== 'dashboard') {
+        activeTab = 'dashboard';
+      }
+
+      const adminTabsHTML = currentAdmin ? `
+        <div class="glass-panel rounded-2xl p-2 flex flex-wrap items-center gap-1.5">
+          <button type="button" onclick="switchTab('dashboard')" class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${activeTab === 'dashboard' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'}">
+            Dasbor Umum
+          </button>
+          <button type="button" onclick="switchTab('input-nilai')" class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${activeTab === 'input-nilai' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'}">
+            Input & Perbaikan Nilai
+          </button>
+          <button type="button" onclick="switchTab('kelola-mapel')" class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${activeTab === 'kelola-mapel' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'}">
+            Mapel & Relasi Kelas
+          </button>
+          <button type="button" onclick="switchTab('export-xlsx')" class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${activeTab === 'export-xlsx' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'}">
+            Export Excel (.XLSX)
+          </button>
+          <button type="button" onclick="switchTab('pengaturan-tampilan')" class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${activeTab === 'pengaturan-tampilan' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'}">
+            Pengaturan Tampilan
+          </button>
+        </div>
+      ` : '';
+
+      let bodyHTML = '';
+      if (activeTab === 'input-nilai' && currentAdmin) {
+        bodyHTML = buildAdminInputNilaiHTML();
+      } else if (activeTab === 'kelola-mapel' && currentAdmin) {
+        bodyHTML = buildAdminMapelHTML();
+      } else if (activeTab === 'export-xlsx' && currentAdmin) {
+        bodyHTML = buildAdminExportHTML();
+      } else if (activeTab === 'pengaturan-tampilan' && currentAdmin) {
+        bodyHTML = buildAdminAppearanceHTML();
+      } else {
+        bodyHTML = buildPublicDashboardHTML();
+      }
+
+      container.innerHTML = `${adminTabsHTML}${bodyHTML}`;
+    }
+
+    window.onPublicMapelChange = (mapelId) => {
+      selectedMapelId = mapelId;
+      const m = mapelList.find(item => item.id === mapelId);
+      const kelasArr = m ? (m.kelas_terhubung || []) : [];
+      selectedKelas = kelasArr.length > 0 ? kelasArr[0] : '';
+      renderMainView();
+      lucide.createIcons();
+    };
+
+    window.onPublicKelasChange = (kelasVal) => {
+      selectedKelas = kelasVal;
+      renderMainView();
+      lucide.createIcons();
+    };
+
+    window.onPublicStatusChange = (statusVal) => {
+      statusFilter = statusVal;
+      renderMainView();
+      lucide.createIcons();
+    };
+
+    window.onPublicSearchChange = (kwVal) => {
+      searchKeyword = kwVal;
+      renderMainView();
+      lucide.createIcons();
+    };
+
+    function buildPublicDashboardHTML() {
+      const activeMapel = mapelList.find(m => m.id === selectedMapelId) || mapelList[0] || null;
+      const availableKelas = activeMapel ? (activeMapel.kelas_terhubung || []) : [];
+      const currentKelas = availableKelas.includes(selectedKelas) ? selectedKelas : (availableKelas[0] || '');
+      const kkm = activeMapel ? Number(activeMapel.kkm) : 75;
+
+      const filteredRows = nilaiList.filter(item => {
+        const matchMapel = !activeMapel || item.mapel_id === activeMapel.id;
+        const matchKelas = !currentKelas || item.kelas === currentKelas;
+        const matchStatus = statusFilter === 'ALL' || item.status === statusFilter;
+        const kw = (searchKeyword || '').trim().toLowerCase();
+        const matchKw = !kw ||
+          String(item.nama_siswa || '').toLowerCase().includes(kw) ||
+          String(item.nisn || '').toLowerCase().includes(kw);
+        return matchMapel && matchKelas && matchStatus && matchKw;
+      });
+
+      const totalCount = filteredRows.length;
+      const lulusCount = filteredRows.filter(r => r.status === 'LULUS' || r.status === 'SUDAH PERBAIKAN').length;
+      const perbaikanCount = filteredRows.filter(r => r.status === 'HARUS PERBAIKAN').length;
+
+      const marqueeText = (uiSettings.teks_berjalan || '').trim();
+      const marqueeDir = uiSettings.arah_teks_berjalan || 'rtl';
+      const marqueeHTML = marqueeText && marqueeDir !== 'none' ? `
+        <div class="glass-card rounded-2xl px-4 py-2.5 overflow-hidden marquee-wrapper border border-blue-200/70">
+          <div class="${marqueeDir === 'ltr' ? 'animate-marquee-ltr' : 'animate-marquee-rtl'} text-xs font-bold text-blue-800">
+            ${escapeHtml(marqueeText)}
+          </div>
+        </div>
+      ` : '';
+
+      return `
+        ${marqueeHTML}
+
+        <div class="glass-panel rounded-3xl p-5 sm:p-7 space-y-5">
+          <div>
+            ${uiSettings.badge_hero ? `
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-600/10 text-blue-700 text-[10px] font-extrabold uppercase tracking-wider mb-2">
+                <span class="w-1.5 h-1.5 rounded-full bg-blue-600 live-dot"></span> ${escapeHtml(uiSettings.badge_hero)}
+              </span>
+            ` : ''}
+            ${uiSettings.judul_dasbor ? `
+              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">${escapeHtml(uiSettings.judul_dasbor)}</h2>
+            ` : ''}
+            ${uiSettings.deskripsi_dasbor ? `
+              <p class="text-xs sm:text-sm text-slate-500 mt-1">${escapeHtml(uiSettings.deskripsi_dasbor)}</p>
+            ` : ''}
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div>
+              <label class="block text-[11px] font-extrabold text-slate-700 mb-1.5">1. Pilih Mata Pelajaran</label>
+              <select onchange="onPublicMapelChange(this.value)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold outline-none focus:ring-2 focus:ring-blue-500">
+                ${mapelList.length === 0
+                  ? '<option value="">Belum ada mata pelajaran</option>'
+                  : mapelList.map(m => `<option value="${m.id}" ${activeMapel && m.id === activeMapel.id ? 'selected' : ''}>${escapeHtml(m.nama_mapel)} (KKM ${m.kkm})</option>`).join('')
+                }
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-extrabold text-slate-700 mb-1.5">2. Pilih Kelas</label>
+              <select onchange="onPublicKelasChange(this.value)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold outline-none focus:ring-2 focus:ring-blue-500">
+                ${availableKelas.length === 0
+                  ? '<option value="">Tidak ada kelas terhubung</option>'
+                  : availableKelas.map(k => `<option value="${escapeHtml(k)}" ${k === currentKelas ? 'selected' : ''}>Kelas ${escapeHtml(k)}</option>`).join('')
+                }
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-extrabold text-slate-700 mb-1.5">Filter Status</label>
+              <select onchange="onPublicStatusChange(this.value)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="ALL" ${statusFilter === 'ALL' ? 'selected' : ''}>Semua Status</option>
+                <option value="LULUS" ${statusFilter === 'LULUS' ? 'selected' : ''}>LULUS</option>
+                <option value="SUDAH PERBAIKAN" ${statusFilter === 'SUDAH PERBAIKAN' ? 'selected' : ''}>SUDAH PERBAIKAN</option>
+                <option value="HARUS PERBAIKAN" ${statusFilter === 'HARUS PERBAIKAN' ? 'selected' : ''}>HARUS PERBAIKAN</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-extrabold text-slate-700 mb-1.5">Cari Nama / NISN</label>
+              <input type="text" value="${escapeHtml(searchKeyword)}" oninput="onPublicSearchChange(this.value)" placeholder="Ketik nama atau NISN..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3">
+            <div class="glass-card rounded-2xl p-3.5">
+              <p class="text-[11px] font-bold text-slate-500">Total Siswa</p>
+              <p class="text-xl font-extrabold text-slate-900 mt-0.5">${totalCount}</p>
+            </div>
+            <div class="glass-card rounded-2xl p-3.5">
+              <p class="text-[11px] font-bold text-emerald-700">Tuntas / Lulus</p>
+              <p class="text-xl font-extrabold text-emerald-600 mt-0.5">${lulusCount}</p>
+            </div>
+            <div class="glass-card rounded-2xl p-3.5">
+              <p class="text-[11px] font-bold text-rose-700">Harus Perbaikan</p>
+              <p class="text-xl font-extrabold text-rose-600 mt-0.5">${perbaikanCount}</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-panel rounded-3xl p-4 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">
+                ${activeMapel ? escapeHtml(activeMapel.nama_mapel) : 'Daftar Nilai'} ${currentKelas ? '— Kelas ' + escapeHtml(currentKelas) : ''}
+              </h3>
+              <p class="text-xs text-slate-500">
+                ${activeMapel && activeMapel.guru_pengampu ? 'Guru: ' + escapeHtml(activeMapel.guru_pengampu) + ' • ' : ''}KKM: <strong>${kkm}</strong>
+              </p>
+            </div>
+            ${currentAdmin ? `
+              <button type="button" onclick="switchTab('input-nilai')" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition shadow-sm">
+                + Input Nilai Baru
+              </button>
+            ` : ''}
+          </div>
+
+          ${filteredRows.length === 0 ? `
+            <div class="p-10 text-center border border-dashed border-slate-300 rounded-2xl">
+              <p class="text-sm font-bold text-slate-700">Belum ada data nilai untuk pilihan ini</p>
+              <p class="text-xs text-slate-500 mt-1">Pilih mata pelajaran atau kelas lain, atau tunggu guru menginput data secara live.</p>
+            </div>
+          ` : `
+            <div class="overflow-x-auto custom-scroll">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200/80 text-[11px] font-extrabold uppercase text-slate-500">
+                    <th class="py-3 px-2.5 whitespace-nowrap">No</th>
+                    <th class="py-3 px-2.5 whitespace-nowrap">NISN & Nama Siswa</th>
+                    <th class="py-3 px-2.5 whitespace-nowrap">Kelas</th>
+                    <th class="py-3 px-2.5 text-center whitespace-nowrap">Nilai Awal</th>
+                    <th class="py-3 px-2.5 text-center whitespace-nowrap">Perbaikan</th>
+                    <th class="py-3 px-2.5 text-center whitespace-nowrap">Kehadiran</th>
+                    <th class="py-3 px-2.5 text-center whitespace-nowrap">Nilai Akhir</th>
+                    <th class="py-3 px-2.5 text-center whitespace-nowrap">Status</th>
+                    <th class="py-3 px-2.5">Rincian Perbaikan</th>
+                    ${currentAdmin ? '<th class="py-3 px-2.5 text-right whitespace-nowrap">Aksi</th>' : ''}
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200/70 text-xs">
+                  ${filteredRows.map((row, index) => {
+                    const nilaiFinal = Number(row.nilai_akhir ?? row.nilai_awal ?? 0);
+                    const passedKKM = nilaiFinal >= kkm;
+                    const badgeClass = row.status === 'LULUS'
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : row.status === 'SUDAH PERBAIKAN'
+                        ? 'bg-sky-100 text-sky-800'
+                        : 'bg-rose-100 text-rose-800';
+
+                    return `
+                      <tr class="hover:bg-blue-50/40 transition">
+                        <td class="py-3 px-2.5 font-bold text-slate-500 whitespace-nowrap">${index + 1}</td>
+                        <td class="py-3 px-2.5">
+                          <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="font-extrabold text-slate-900">${escapeHtml(row.nama_siswa)}</span>
+                            ${passedKKM ? `
+                              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-extrabold whitespace-nowrap">
+                                <i data-lucide="trophy" class="w-3 h-3 text-amber-500"></i> Tuntas KKM
+                              </span>
+                            ` : ''}
+                          </div>
+                          <p class="text-[11px] text-slate-500 mt-0.5">NISN: ${escapeHtml(row.nisn)}</p>
+                        </td>
+                        <td class="py-3 px-2.5 whitespace-nowrap">
+                          <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 font-bold text-[11px] whitespace-nowrap">
+                            ${escapeHtml(row.kelas)}
+                          </span>
+                        </td>
+                        <td class="py-3 px-2.5 text-center font-bold text-slate-700 whitespace-nowrap">${row.nilai_awal}</td>
+                        <td class="py-3 px-2.5 text-center font-bold text-indigo-700 whitespace-nowrap">
+                          ${row.nilai_perbaikan !== null && row.nilai_perbaikan !== undefined && row.nilai_perbaikan !== '' ? row.nilai_perbaikan : '-'}
+                        </td>
+                        <td class="py-3 px-2.5 text-center font-bold text-slate-700 whitespace-nowrap">${row.nilai_kehadiran ?? '-'}</td>
+                        <td class="py-3 px-2.5 text-center font-extrabold text-blue-700 whitespace-nowrap">
+                          <span class="inline-flex items-center gap-1">
+                            ${nilaiFinal}
+                            ${passedKKM ? '<i data-lucide="trophy" class="w-3.5 h-3.5 text-amber-500"></i>' : ''}
+                          </span>
+                        </td>
+                        <td class="py-3 px-2.5 text-center whitespace-nowrap">
+                          <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold whitespace-nowrap ${badgeClass}">
+                            ${escapeHtml(row.status)}
+                          </span>
+                        </td>
+                        <td class="py-3 px-2.5 text-slate-700 max-w-xs">
+                          ${row.detail_perbaikan && row.detail_perbaikan !== '-' ? escapeHtml(row.detail_perbaikan) : '-'}
+                        </td>
+                        ${currentAdmin ? `
+                          <td class="py-3 px-2.5 text-right whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1.5">
+                              <button type="button" onclick="openRemedialModal('${row.id}')" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-[11px] transition">
+                                Edit
+                              </button>
+                              <button type="button" onclick="deleteNilaiRow('${row.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-[11px] transition">
+                                Hapus
+                              </button>
+                            </div>
+                          </td>
+                        ` : ''}
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 8. RENDER HALAMAN ADMIN: KELOLA MULTI-MATA PELAJARAN & RELASI KELAS
+    // =========================================================================
+    function buildAdminMapelHTML() {
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-5 glass-panel rounded-3xl p-6">
+            <div class="flex items-center gap-2.5 mb-4">
+              <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center">
+                <i data-lucide="book-plus" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h2 class="text-base font-extrabold text-slate-900">Tambah Mata Pelajaran</h2>
+                <p class="text-xs text-slate-500">Hubungkan 1 mapel ke banyak kelas sekaligus</p>
+              </div>
+            </div>
+
+            <form onsubmit="handleAddMapel(event)" class="space-y-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Nama Mata Pelajaran</label>
+                <input type="text" id="new-mapel-nama" required placeholder="Contoh: Fisika / Bahasa Inggris / PJOK"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+              </div>
+
+              <div class="grid grid-cols-3 gap-3">
+                <div class="col-span-2">
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Nama Guru Pengampu</label>
+                  <input type="text" id="new-mapel-guru" required placeholder="Nama lengkap & gelar"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">KKM / KKTP</label>
+                  <input type="number" id="new-mapel-kkm" value="75" required
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">
+                  Hubungkan ke Kelas (Pisahkan dengan koma)
+                </label>
+                <input type="text" id="new-mapel-kelas" required placeholder="Contoh: X-1, X-2, X-3, XI-1, XII-2"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+                <p class="text-[11px] text-slate-400 mt-1">
+                  Seluruh kelas yang ditulis di sini akan otomatis muncul pada dropdown pilihan kelas di Dasbor Umum.
+                </p>
+              </div>
+
+              <button type="submit" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-lg shadow-blue-600/20 transition flex items-center justify-center gap-2">
+                <i data-lucide="plus-circle" class="w-4 h-4"></i> Simpan & Hubungkan Mata Pelajaran
+              </button>
+            </form>
+          </div>
+
+          <div class="lg:col-span-7 glass-panel rounded-3xl p-6">
+            <h3 class="text-base font-extrabold text-slate-900 mb-1">Daftar Mata Pelajaran & Kelas Terhubung</h3>
+            <p class="text-xs text-slate-500 mb-5">Admin dapat menambahkan lebih dari satu mata pelajaran sesuai kebutuhan guru SMAN 1 Kadipaten.</p>
+
+            ${mapelList.length === 0 ? `
+              <div class="p-10 text-center border border-dashed border-slate-300 rounded-2xl">
+                <p class="text-sm font-bold text-slate-700">Belum ada mata pelajaran terdaftar</p>
+                <p class="text-xs text-slate-500 mt-1">Gunakan formulir di samping untuk menambahkan mata pelajaran pertama.</p>
+              </div>
+            ` : `
+              <div class="space-y-3.5">
+                ${mapelList.map(m => `
+                  <div class="glass-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <div class="flex items-center gap-2">
+                        <h4 class="text-sm font-extrabold text-slate-900">${escapeHtml(m.nama_mapel)}</h4>
+                        <span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[10px] font-extrabold border border-blue-200">
+                          KKM: ${m.kkm}
+                        </span>
+                      </div>
+                      <p class="text-xs text-slate-500 mt-0.5">Guru: ${escapeHtml(m.guru_pengampu || '-')}</p>
+                      <div class="flex flex-wrap gap-1.5 mt-2.5">
+                        ${(m.kelas_terhubung || []).map(k => `
+                          <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold border border-slate-200/80">
+                            ${escapeHtml(k)}
+                          </span>
+                        `).join('')}
+                      </div>
+                    </div>
+                    <div class="flex sm:flex-col items-end gap-2 shrink-0">
+                      <button onclick="addMoreKelasToMapel('${m.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-[11px] transition">
+                        + Tambah Kelas
+                      </button>
+                      <button onclick="deleteMapel('${m.id}')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-[11px] transition">
+                        Hapus Mapel
+                      </button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    window.handleAddMapel = async (e) => {
+      e.preventDefault();
+      const nama_mapel = document.getElementById('new-mapel-nama').value.trim();
+      const guru_pengampu = document.getElementById('new-mapel-guru').value.trim();
+      const kkm = Number(document.getElementById('new-mapel-kkm').value) || 75;
+      const rawKelas = document.getElementById('new-mapel-kelas').value;
+      const kelas_terhubung = [...new Set(rawKelas.split(',').map(k => k.trim()).filter(Boolean))];
+
+      if (kelas_terhubung.length === 0) {
+        showToast('Masukkan minimal 1 kelas yang dihubungkan.');
+        return;
+      }
+
+      if (IS_PREVIEW) {
+        const newObj = {
+          id: 'mapel-' + Date.now(),
+          nama_mapel,
+          guru_pengampu,
+          kkm,
+          kelas_terhubung
+        };
+        mapelList.push(newObj);
+        if (!selectedMapelId) {
+          selectedMapelId = newObj.id;
+          selectedKelas = kelas_terhubung[0];
+        }
+        showToast(`Mata pelajaran "${nama_mapel}" berhasil ditambahkan.`);
+        renderAll();
+        return;
+      }
+
+      try {
+        const { error } = await supabase.from('mata_pelajaran').insert([{
+          nama_mapel,
+          guru_pengampu,
+          kkm,
+          kelas_terhubung
+        }]);
+        if (error) throw error;
+        await fetchSupabaseData();
+        showToast(`Mata pelajaran "${nama_mapel}" berhasil disimpan ke Supabase.`);
+        renderAll();
+      } catch (err) {
+        showToast('Gagal menyimpan mapel: ' + err.message);
+      }
+    };
+
+    window.addMoreKelasToMapel = async (mapelId) => {
+      const target = mapelList.find(m => m.id === mapelId);
+      if (!target) return;
+      const tambahan = window.prompt(`Masukkan kelas tambahan untuk ${target.nama_mapel} (pisahkan dengan koma):`, '');
+      if (!tambahan) return;
+
+      const merged = [...new Set([...(target.kelas_terhubung || []), ...tambahan.split(',').map(s => s.trim()).filter(Boolean)])];
+
+      if (IS_PREVIEW) {
+        target.kelas_terhubung = merged;
+        showToast('Daftar kelas terhubung berhasil diperbarui.');
+        renderAll();
+        return;
+      }
+
+      try {
+        const { error } = await supabase
+          .from('mata_pelajaran')
+          .update({ kelas_terhubung: merged })
+          .eq('id', mapelId);
+        if (error) throw error;
+        await fetchSupabaseData();
+        showToast('Kelas baru berhasil dihubungkan.');
+        renderAll();
+      } catch (err) {
+        showToast('Gagal memperbarui kelas: ' + err.message);
+      }
+    };
+
+    window.deleteMapel = async (mapelId) => {
+      if (IS_PREVIEW) {
+        mapelList = mapelList.filter(m => m.id !== mapelId);
+        nilaiList = nilaiList.filter(n => n.mapel_id !== mapelId);
+        if (selectedMapelId === mapelId) {
+          selectedMapelId = mapelList[0]?.id || '';
+          selectedKelas = mapelList[0]?.kelas_terhubung?.[0] || '';
+        }
+        showToast('Mata pelajaran dihapus.');
+        renderAll();
+        return;
+      }
+
+      try {
+        const { error } = await supabase.from('mata_pelajaran').delete().eq('id', mapelId);
+        if (error) throw error;
+        await fetchSupabaseData();
+        showToast('Mata pelajaran dan data nilai terkait berhasil dihapus.');
+        renderAll();
+      } catch (err) {
+        showToast('Gagal menghapus mapel: ' + err.message);
+      }
+    };
+
+    // =========================================================================
+    // 9. RENDER HALAMAN ADMIN: INPUT NILAI ASAS & RINCIAN PERBAIKAN
+    // =========================================================================
+    function buildAdminInputNilaiHTML() {
+      const defaultMapel = mapelList[0] || null;
+      const defaultClasses = defaultMapel ? (defaultMapel.kelas_terhubung || []) : [];
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-5 glass-panel rounded-3xl p-6">
+            <div class="flex items-center gap-2.5 mb-4">
+              <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center">
+                <i data-lucide="file-plus-2" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h2 class="text-base font-extrabold text-slate-900">Input Nilai ASAS & Perbaikan</h2>
+                <p class="text-xs text-slate-500">Langsung tampil live di Dasbor Umum</p>
+              </div>
+            </div>
+
+            ${mapelList.length === 0 ? `
+              <div class="p-5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs space-y-3">
+                <p class="font-bold">Belum ada Mata Pelajaran terdaftar!</p>
+                <p>Silakan tambahkan Mata Pelajaran dan hubungkan ke kelas terlebih dahulu sebelum menginput nilai siswa.</p>
+                <button onclick="switchTab('kelola-mapel')" class="px-4 py-2 rounded-xl bg-amber-600 text-white font-bold">
+                  Buka Menu Mapel & Relasi Kelas
+                </button>
+              </div>
+            ` : `
+              <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200/90 mb-5 space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <p class="text-xs font-extrabold text-emerald-900 flex items-center gap-1.5">
+                      <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i> Impor Massal Nilai via Excel (.XLSX)
+                    </p>
+                    <p class="text-[11px] text-emerald-700 mt-0.5">Unduh format template sesuai Mapel & Kelas di bawah, isi data siswa, lalu unggah langsung.</p>
+                  </div>
+                  <button type="button" onclick="downloadTemplateImportXLSX()" class="shrink-0 px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold text-[11px] transition shadow-xs flex items-center gap-1">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i> Format .XLSX
+                  </button>
+                </div>
+                <div class="flex items-center gap-2">
+                  <input type="file" id="import-xlsx-file" accept=".xlsx, .xls"
+                    class="block w-full text-[11px] text-slate-600 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-[11px] file:font-bold file:bg-emerald-600 file:text-white hover:file:bg-emerald-700 cursor-pointer bg-white rounded-xl border border-emerald-200 p-1" />
+                  <button type="button" onclick="handleImportXLSXFile()" class="shrink-0 px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-[11px] transition shadow-xs">
+                    Impor
+                  </button>
+                </div>
+              </div>
+
+              <form onsubmit="handleInputNilaiSubmit(event)" class="space-y-3.5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Mata Pelajaran</label>
+                    <select id="input-mapel-id" onchange="syncAdminInputKelasDropdown(this.value)" required
+                      class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold outline-none focus:ring-2 focus:ring-blue-500">
+                      ${mapelList.map(m => `<option value="${m.id}">${escapeHtml(m.nama_mapel)} (KKM ${m.kkm})</option>`).join('')}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Kelas Terhubung</label>
+                    <select id="input-kelas-select" required
+                      class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold outline-none focus:ring-2 focus:ring-blue-500">
+                      ${defaultClasses.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('')}
+                    </select>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">NISN</label>
+                    <input type="text" id="input-nisn" required placeholder="008xxxx"
+                      class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap Siswa</label>
+                    <input type="text" id="input-nama-siswa" required placeholder="Nama sesuai absensi"
+                      class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2.5">
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Nilai Awal ASAS</label>
+                    <input type="number" step="0.01" id="input-nilai-awal" oninput="autoCalcInputNilaiAkhir()" required placeholder="0 - 100"
+                      class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Akum. Kehadiran</label>
+                    <input type="number" step="0.01" id="input-nilai-kehadiran" oninput="autoCalcInputNilaiAkhir()" value="100" required placeholder="0 - 100"
+                      class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-blue-800 mb-1">Nilai Akhir ASAS</label>
+                    <input type="number" step="0.01" id="input-nilai-akhir" oninput="autoDetectStatusFromNilai()" required placeholder="0 - 100"
+                      class="w-full px-3 py-2.5 rounded-xl border border-blue-200 bg-blue-50/70 text-xs font-extrabold text-blue-900 outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Status Kelulusan</label>
+                  <select id="input-status"
+                    class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-extrabold outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="LULUS">LULUS</option>
+                    <option value="SUDAH PERBAIKAN">SUDAH PERBAIKAN</option>
+                    <option value="HARUS PERBAIKAN">HARUS PERBAIKAN</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">
+                    Rincian Apa Saja yang Harus Diperbaiki (Jika Perbaikan)
+                  </label>
+                  <textarea id="input-detail-perbaikan" rows="2" placeholder="Tuliskan materi, soal, atau tugas perbaikan yang wajib dikerjakan siswa..."
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                </div>
+
+                <button type="submit" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-lg shadow-blue-600/20 transition flex items-center justify-center gap-2">
+                  <i data-lucide="send" class="w-4 h-4"></i> Publikasikan Nilai ke Dasbor Live
+                </button>
+              </form>
+            `}
+          </div>
+
+          <div class="lg:col-span-7 glass-panel rounded-3xl p-6">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900">Kelola Hasil Perbaikan Siswa</h3>
+                <p class="text-xs text-slate-500">Klik tombol <strong>Update Perbaikan</strong> untuk menginput nilai remedial dan mengubah status menjadi LULUS.</p>
+              </div>
+              <span class="px-3 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-xs font-extrabold">
+                ${nilaiList.filter(n => n.status === 'HARUS PERBAIKAN').length} Perlu Perbaikan
+              </span>
+            </div>
+
+            ${nilaiList.length === 0 ? `
+              <div class="p-10 text-center border border-dashed border-slate-300 rounded-2xl">
+                <p class="text-sm font-bold text-slate-700">Belum ada data nilai yang diinput</p>
+              </div>
+            ` : `
+              <div class="space-y-3 max-h-[540px] overflow-y-auto custom-scroll pr-1">
+                ${nilaiList.map(item => {
+                  const m = mapelList.find(mp => mp.id === item.mapel_id);
+                  return `
+                    <div class="glass-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                          <span class="text-xs font-extrabold text-slate-900">${escapeHtml(item.nama_siswa)}</span>
+                          <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold">${escapeHtml(item.kelas)}</span>
+                          <span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-bold">${escapeHtml(m ? m.nama_mapel : 'Mapel')}</span>
+                        </div>
+                        <p class="text-[11px] text-slate-500 mt-1">
+                          Awal: <strong class="text-slate-800">${item.nilai_awal}</strong>
+                          ${item.nilai_perbaikan !== null && item.nilai_perbaikan !== '' ? ` • Perbaikan: <strong class="text-indigo-700">${item.nilai_perbaikan}</strong>` : ''}
+                          • Kehadiran: <strong class="text-slate-800">${item.nilai_kehadiran ?? '-'}</strong>
+                          • Nilai Akhir: <strong class="text-blue-700">${item.nilai_akhir ?? item.nilai_awal}</strong>
+                        </p>
+                        ${item.detail_perbaikan && item.detail_perbaikan !== '-' ? `
+                          <p class="text-[11px] text-amber-800 bg-amber-50/90 px-2.5 py-1.5 rounded-lg mt-1.5 border border-amber-200/70">
+                            <strong>Keterangan:</strong> ${escapeHtml(item.detail_perbaikan)}
+                          </p>
+                        ` : ''}
+                      </div>
+
+                      <div class="flex items-center gap-2 shrink-0">
+                        <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold ${
+                          item.status === 'LULUS'
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : item.status === 'SUDAH PERBAIKAN'
+                              ? 'bg-sky-100 text-sky-800'
+                              : 'bg-rose-100 text-rose-800'
+                        }">
+                          ${item.status}
+                        </span>
+                        <button onclick="openRemedialModal('${item.id}')" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-[11px] transition shadow-sm">
+                          Update Perbaikan
+                        </button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    window.syncAdminInputKelasDropdown = (mapelId) => {
+      const m = mapelList.find(item => item.id === mapelId);
+      const selectEl = document.getElementById('input-kelas-select');
+      if (!selectEl) return;
+      const classes = m ? (m.kelas_terhubung || []) : [];
+      selectEl.innerHTML = classes.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('');
+      autoDetectStatusFromNilai();
+    };
+
+    window.autoCalcInputNilaiAkhir = () => {
+      const awal = parseFloat(document.getElementById('input-nilai-awal')?.value);
+      const hadir = parseFloat(document.getElementById('input-nilai-kehadiran')?.value);
+      const akhirEl = document.getElementById('input-nilai-akhir');
+      if (!akhirEl || isNaN(awal)) return;
+      const nilaiAkhir = !isNaN(hadir) ? Math.round(((awal * 0.8) + (hadir * 0.2)) * 100) / 100 : awal;
+      akhirEl.value = nilaiAkhir;
+      autoDetectStatusFromNilai();
+    };
+
+    window.autoDetectStatusFromNilai = () => {
+      const mapelId = document.getElementById('input-mapel-id')?.value;
+      const nilaiAkhirVal = parseFloat(document.getElementById('input-nilai-akhir')?.value);
+      const nilaiAwalVal = parseFloat(document.getElementById('input-nilai-awal')?.value);
+      const nilaiRef = !isNaN(nilaiAkhirVal) ? nilaiAkhirVal : nilaiAwalVal;
+      const statusEl = document.getElementById('input-status');
+      if (!statusEl || isNaN(nilaiRef)) return;
+
+      const m = mapelList.find(item => item.id === mapelId);
+      const kkm = m ? Number(m.kkm) : 75;
+      statusEl.value = nilaiRef >= kkm ? 'LULUS' : 'HARUS PERBAIKAN';
+    };
+
+    window.downloadTemplateImportXLSX = () => {
+      if (typeof XLSX === 'undefined') {
+        showToast('Library Excel belum siap, coba beberapa detik lagi.');
+        return;
+      }
+      const mapelId = document.getElementById('input-mapel-id')?.value;
+      const kelas = document.getElementById('input-kelas-select')?.value || 'X-1';
+      const m = mapelList.find(item => item.id === mapelId);
+      const namaMapel = m ? m.nama_mapel : 'Mata Pelajaran';
+
+      const templateRows = [
+        {
+          'NISN': '0081234501',
+          'Nama Siswa': 'Contoh Nama Siswa 1',
+          'Kelas': kelas,
+          'Mata Pelajaran': namaMapel,
+          'Nilai Awal': 82,
+          'Nilai Perbaikan': '',
+          'Akumulasi Kehadiran': 95,
+          'Nilai Akhir di Rapor': 85,
+          'Status': 'LULUS',
+          'Rincian Perbaikan': '-'
+        },
+        {
+          'NISN': '0081234502',
+          'Nama Siswa': 'Contoh Nama Siswa 2',
+          'Kelas': kelas,
+          'Mata Pelajaran': namaMapel,
+          'Nilai Awal': 65,
+          'Nilai Perbaikan': '',
+          'Akumulasi Kehadiran': 85,
+          'Nilai Akhir di Rapor': 69,
+          'Status': 'HARUS PERBAIKAN',
+          'Rincian Perbaikan': 'Mengerjakan ulang Bab 2 & Tugas Portofolio'
+        }
+      ];
+
+      const ws = XLSX.utils.json_to_sheet(templateRows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Template_Input_ASAS');
+      XLSX.writeFile(wb, `Format_Input_ASAS_${namaMapel.replace(/\s+/g, '_')}_${kelas}.xlsx`);
+      showToast('Template format Excel (.xlsx) berhasil diunduh.');
+    };
+
+    window.handleImportXLSXFile = async () => {
+      const fileInput = document.getElementById('import-xlsx-file');
+      const file = fileInput?.files?.[0];
+      if (!file) {
+        showToast('Pilih file Excel (.xlsx) terlebih dahulu sebelum klik Impor.');
+        return;
+      }
+
+      const defaultMapelId = document.getElementById('input-mapel-id')?.value;
+      const defaultKelas = document.getElementById('input-kelas-select')?.value;
+      const defaultMapel = mapelList.find(item => item.id === defaultMapelId);
+
+      if (!defaultMapelId || !defaultKelas) {
+        showToast('Pastikan Mata Pelajaran dan Kelas sudah dipilih.');
+        return;
+      }
+
+      try {
+        const buffer = await file.arrayBuffer();
+        const workbook = XLSX.read(buffer, { type: 'array' });
+        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+        const jsonRows = XLSX.utils.sheet_to_json(firstSheet);
+
+        if (!jsonRows || jsonRows.length === 0) {
+          showToast('File Excel kosong atau format kolom tidak terbaca.');
+          return;
+        }
+
+        const parsedRecords = jsonRows.map(row => {
+          const nisn = String(row['NISN'] ?? row.nisn ?? '-').trim();
+          const nama_siswa = String(row['Nama Siswa'] ?? row['Nama_Siswa'] ?? row.nama_siswa ?? '').trim();
+
+          const excelKelas = String(row['Kelas'] ?? row.kelas ?? '').trim();
+          const kelas = excelKelas || defaultKelas;
+
+          const excelMapelName = String(row['Mata Pelajaran'] ?? row['Nama Pelajaran'] ?? row['Mata_Pelajaran'] ?? '').trim();
+          const matchedMapel = excelMapelName
+            ? mapelList.find(mp => mp.nama_mapel.toLowerCase() === excelMapelName.toLowerCase())
+            : null;
+          const targetMapel = matchedMapel || defaultMapel;
+          const mapel_id = targetMapel ? targetMapel.id : defaultMapelId;
+          const kkm = targetMapel ? Number(targetMapel.kkm) : 75;
+
+          const nilai_awal = Number(row['Nilai Awal'] ?? row['Nilai_Awal'] ?? row['Nilai Awal ASAS'] ?? 0);
+          const rawPerbaikan = row['Nilai Perbaikan'] ?? row['Nilai_Perbaikan'] ?? '';
+          const nilai_perbaikan = rawPerbaikan !== '' && rawPerbaikan !== null && rawPerbaikan !== '-' ? Number(rawPerbaikan) : null;
+          const nilai_kehadiran = Number(row['Akumulasi Kehadiran'] ?? row['Akumulasi_Kehadiran'] ?? row.Kehadiran ?? 100);
+          const rawAkhir = row['Nilai Akhir di Rapor'] ?? row['Nilai Akhir'] ?? row['Nilai_Akhir'] ?? row['Nilai Akhir ASAS'] ?? '';
+          const nilai_akhir = rawAkhir !== '' && rawAkhir !== null
+            ? Number(rawAkhir)
+            : Math.round((((nilai_perbaikan !== null ? nilai_perbaikan : nilai_awal) * 0.8) + (nilai_kehadiran * 0.2)) * 100) / 100;
+
+          let status = String(row['Status'] ?? row['Status Akhir'] ?? '').trim().toUpperCase();
+          if (status === 'PERBAIKAN') status = 'HARUS PERBAIKAN';
+          if (!['LULUS', 'SUDAH PERBAIKAN', 'HARUS PERBAIKAN'].includes(status)) {
+            if (nilai_perbaikan !== null && nilai_akhir >= kkm) {
+              status = 'SUDAH PERBAIKAN';
+            } else {
+              status = nilai_akhir >= kkm ? 'LULUS' : 'HARUS PERBAIKAN';
+            }
+          }
+
+          const detail_perbaikan = String(row['Rincian Perbaikan'] ?? row['Rincian_Perbaikan'] ?? '-').trim() || '-';
+
+          return {
+            mapel_id,
+            nisn,
+            nama_siswa,
+            kelas,
+            nilai_awal,
+            nilai_perbaikan,
+            nilai_kehadiran,
+            nilai_akhir,
+            status,
+            detail_perbaikan
+          };
+        }).filter(r => r.nama_siswa !== '');
+
+        if (parsedRecords.length === 0) {
+          showToast('Tidak ada baris siswa yang valid di dalam file Excel.');
+          return;
+        }
+
+        if (IS_PREVIEW) {
+          parsedRecords.forEach((rec, i) => {
+            nilaiList.unshift({
+              ...rec,
+              id: 'nilai-imp-' + Date.now() + '-' + i,
+              updated_at: new Date().toISOString()
+            });
+          });
+          selectedMapelId = parsedRecords[0].mapel_id;
+          selectedKelas = parsedRecords[0].kelas;
+          fileInput.value = '';
+          showToast(`Berhasil mengimpor ${parsedRecords.length} data nilai siswa secara live!`);
+          renderAll();
+          return;
+        }
+
+        const { error } = await supabase.from('nilai_asas').insert(parsedRecords);
+        if (error) throw error;
+
+        selectedMapelId = parsedRecords[0].mapel_id;
+        selectedKelas = parsedRecords[0].kelas;
+        fileInput.value = '';
+        await fetchSupabaseData();
+        showToast(`Berhasil mengimpor ${parsedRecords.length} data siswa ke Supabase!`);
+        renderAll();
+      } catch (err) {
+        showToast('Gagal mengimpor file XLSX: ' + err.message);
+      }
+    };
+
+    window.handleInputNilaiSubmit = async (e) => {
+      e.preventDefault();
+      const mapel_id = document.getElementById('input-mapel-id').value;
+      const kelas = document.getElementById('input-kelas-select').value;
+      const nisn = document.getElementById('input-nisn').value.trim();
+      const nama_siswa = document.getElementById('input-nama-siswa').value.trim();
+      const nilai_awal = Number(document.getElementById('input-nilai-awal').value);
+      const nilai_kehadiran = Number(document.getElementById('input-nilai-kehadiran').value);
+      const nilai_akhir = Number(document.getElementById('input-nilai-akhir').value);
+      const status = document.getElementById('input-status').value;
+      const detail_perbaikan = document.getElementById('input-detail-perbaikan').value.trim() || '-';
+
+      if (IS_PREVIEW) {
+        nilaiList.unshift({
+          id: 'nilai-' + Date.now(),
+          mapel_id,
+          nisn,
+          nama_siswa,
+          kelas,
+          nilai_awal,
+          nilai_perbaikan: null,
+          nilai_kehadiran,
+          nilai_akhir,
+          status,
+          detail_perbaikan,
+          updated_at: new Date().toISOString()
+        });
+        selectedMapelId = mapel_id;
+        selectedKelas = kelas;
+        showToast(`Nilai ${nama_siswa} berhasil dipublikasikan secara live!`);
+        renderAll();
+        return;
+      }
+
+      try {
+        const { error } = await supabase.from('nilai_asas').insert([{
+          mapel_id,
+          nisn,
+          nama_siswa,
+          kelas,
+          nilai_awal,
+          nilai_perbaikan: null,
+          nilai_kehadiran,
+          nilai_akhir,
+          status,
+          detail_perbaikan
+        }]);
+        if (error) throw error;
+
+        selectedMapelId = mapel_id;
+        selectedKelas = kelas;
+        await fetchSupabaseData();
+        showToast(`Nilai ${nama_siswa} berhasil tersimpan & tampil live!`);
+        renderAll();
+      } catch (err) {
+        showToast('Gagal menyimpan nilai: ' + err.message);
+      }
+    };
+
+    window.openRemedialModal = (nilaiId) => {
+      const row = nilaiList.find(n => n.id === nilaiId);
+      if (!row) return;
+      document.getElementById('edit-nilai-id').value = row.id;
+      document.getElementById('remedial-modal-subtitle').textContent = `${row.nama_siswa} (NISN: ${row.nisn}) • Kelas ${row.kelas}`;
+      document.getElementById('edit-nilai-awal').value = row.nilai_awal;
+      document.getElementById('edit-nilai-perbaikan').value = row.nilai_perbaikan !== null && row.nilai_perbaikan !== undefined ? row.nilai_perbaikan : '';
+      document.getElementById('edit-nilai-kehadiran').value = row.nilai_kehadiran !== null && row.nilai_kehadiran !== undefined ? row.nilai_kehadiran : 100;
+      document.getElementById('edit-nilai-akhir').value = row.nilai_akhir !== null && row.nilai_akhir !== undefined ? row.nilai_akhir : row.nilai_awal;
+      document.getElementById('edit-status').value = row.status;
+      document.getElementById('edit-detail-perbaikan').value = row.detail_perbaikan === '-' ? '' : (row.detail_perbaikan || '');
+      document.getElementById('remedial-modal').classList.remove('hidden');
+    };
+
+    window.recalcModalNilaiAkhir = () => {
+      const id = document.getElementById('edit-nilai-id')?.value;
+      const row = nilaiList.find(n => n.id === id);
+      const m = row ? mapelList.find(mp => mp.id === row.mapel_id) : null;
+      const kkm = m ? Number(m.kkm) : 75;
+
+      const awal = parseFloat(document.getElementById('edit-nilai-awal')?.value) || 0;
+      const rawPerbaikan = document.getElementById('edit-nilai-perbaikan')?.value;
+      const hasPerbaikan = rawPerbaikan !== '' && !isNaN(parseFloat(rawPerbaikan));
+      const perbaikan = hasPerbaikan ? parseFloat(rawPerbaikan) : awal;
+      const hadir = parseFloat(document.getElementById('edit-nilai-kehadiran')?.value) || 0;
+
+      const nilaiAkhir = Math.round(((perbaikan * 0.8) + (hadir * 0.2)) * 100) / 100;
+      const akhirEl = document.getElementById('edit-nilai-akhir');
+      const statusEl = document.getElementById('edit-status');
+
+      if (akhirEl) akhirEl.value = nilaiAkhir;
+      if (statusEl) {
+        if (nilaiAkhir >= kkm) {
+          statusEl.value = hasPerbaikan ? 'SUDAH PERBAIKAN' : 'LULUS';
+        } else {
+          statusEl.value = 'HARUS PERBAIKAN';
+        }
+      }
+    };
+
+    window.closeRemedialModal = () => {
+      document.getElementById('remedial-modal').classList.add('hidden');
+    };
+
+    window.handleSaveRemedial = async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('edit-nilai-id').value;
+      const nilai_awal = Number(document.getElementById('edit-nilai-awal').value);
+      const rawPerbaikan = document.getElementById('edit-nilai-perbaikan').value;
+      const nilai_perbaikan = rawPerbaikan !== '' ? Number(rawPerbaikan) : null;
+      const nilai_kehadiran = Number(document.getElementById('edit-nilai-kehadiran').value);
+      const nilai_akhir = Number(document.getElementById('edit-nilai-akhir').value);
+      const status = document.getElementById('edit-status').value;
+      const detail_perbaikan = document.getElementById('edit-detail-perbaikan').value.trim() || '-';
+
+      if (IS_PREVIEW) {
+        const idx = nilaiList.findIndex(n => n.id === id);
+        if (idx !== -1) {
+          nilaiList[idx] = {
+            ...nilaiList[idx],
+            nilai_awal,
+            nilai_perbaikan,
+            nilai_kehadiran,
+            nilai_akhir,
+            status,
+            detail_perbaikan,
+            updated_at: new Date().toISOString()
+          };
+        }
+        closeRemedialModal();
+        showToast('Hasil perbaikan & status SUDAH PERBAIKAN berhasil diperbarui live!');
+        renderAll();
+        return;
+      }
+
+      try {
+        const { error } = await supabase
+          .from('nilai_asas')
+          .update({
+            nilai_awal,
+            nilai_perbaikan,
+            nilai_kehadiran,
+            nilai_akhir,
+            status,
+            detail_perbaikan,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', id);
+
+        if (error) throw error;
+        closeRemedialModal();
+        await fetchSupabaseData();
+        showToast('Data perbaikan berhasil diupdate secara live!');
+        renderAll();
+      } catch (err) {
+        showToast('Gagal memperbarui data: ' + err.message);
+      }
+    };
+
+    window.deleteNilaiRow = async (id) => {
+      if (IS_PREVIEW) {
+        nilaiList = nilaiList.filter(n => n.id !== id);
+        showToast('Baris nilai dihapus.');
+        renderAll();
+        return;
+      }
+
+      try {
+        const { error } = await supabase.from('nilai_asas').delete().eq('id', id);
+        if (error) throw error;
+        await fetchSupabaseData();
+        showToast('Data nilai berhasil dihapus.');
+        renderAll();
+      } catch (err) {
+        showToast('Gagal menghapus data: ' + err.message);
+      }
+    };
+
+    // =========================================================================
+    // 10. RENDER HALAMAN ADMIN: EXPORT EXCEL (.XLSX) LIVE
+    // =========================================================================
+    function buildAdminExportHTML() {
+      return `
+        <div class="glass-panel rounded-3xl p-6 sm:p-8 max-w-3xl mx-auto">
+          <div class="flex items-center gap-3.5 mb-6">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-lg shadow-emerald-600/20">
+              <i data-lucide="file-spreadsheet" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-900">Download Laporan Nilai & Perbaikan (.XLSX)</h2>
+              <p class="text-xs text-slate-500">Ekspor langsung data live terkini ke format Microsoft Excel untuk arsip guru SMAN 1 Kadipaten.</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Filter Mata Pelajaran</label>
+              <select id="export-mapel-filter" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="ALL">Semua Mata Pelajaran</option>
+                ${mapelList.map(m => `<option value="${m.id}">${escapeHtml(m.nama_mapel)}</option>`).join('')}
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Filter Status Kelulusan</label>
+              <select id="export-status-filter" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="ALL">Semua Siswa (Lulus, Sudah Perbaikan & Harus Perbaikan)</option>
+                <option value="HARUS PERBAIKAN">Hanya Siswa Harus Perbaikan</option>
+                <option value="SUDAH PERBAIKAN">Hanya Siswa Sudah Perbaikan</option>
+                <option value="LULUS">Hanya Siswa Lulus Murni</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 mb-6 flex items-center justify-between">
+            <div>
+              <p class="text-xs font-bold text-slate-800">Total Data Tersedia di Sistem Live</p>
+              <p class="text-[11px] text-slate-500">Mencakup NISN, Nama, Kelas, Mapel, Nilai Awal, Perbaikan, Kehadiran, Nilai Akhir, Status & Rincian.</p>
+            </div>
+            <span class="text-lg font-extrabold text-emerald-700">${nilaiList.length} Baris</span>
+          </div>
+
+          <button onclick="downloadExcelXLSX()" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+            <i data-lucide="download" class="w-5 h-5"></i> Download File Excel (.XLSX) Sekarang
+          </button>
+        </div>
+      `;
+    }
+
+    window.downloadExcelXLSX = () => {
+      if (typeof XLSX === 'undefined') {
+        showToast('Library Excel belum siap, coba beberapa detik lagi.');
+        return;
+      }
+
+      const mapelFilter = document.getElementById('export-mapel-filter')?.value || 'ALL';
+      const statusFilterVal = document.getElementById('export-status-filter')?.value || 'ALL';
+
+      const rowsToExport = nilaiList.filter(item => {
+        const mOk = mapelFilter === 'ALL' || item.mapel_id === mapelFilter;
+        const sOk = statusFilterVal === 'ALL' || item.status === statusFilterVal;
+        return mOk && sOk;
+      });
+
+      if (rowsToExport.length === 0) {
+        showToast('Tidak ada data yang cocok dengan filter untuk diunduh.');
+        return;
+      }
+
+      const formattedData = rowsToExport.map((item, idx) => {
+        const m = mapelList.find(mp => mp.id === item.mapel_id);
+        return {
+          'No': idx + 1,
+          'NISN': item.nisn,
+          'Nama Siswa': item.nama_siswa,
+          'Kelas': item.kelas,
+          'Mata Pelajaran': m ? m.nama_mapel : '-',
+          'Guru Pengampu': m ? (m.guru_pengampu || '-') : '-',
+          'KKM': m ? m.kkm : '-',
+          'Nilai Awal': item.nilai_awal,
+          'Nilai Perbaikan': item.nilai_perbaikan !== null && item.nilai_perbaikan !== '' ? item.nilai_perbaikan : '-',
+          'Akumulasi Kehadiran': item.nilai_kehadiran ?? '-',
+          'Nilai Akhir di Rapor': item.nilai_akhir ?? item.nilai_awal,
+          'Status': item.status,
+          'Rincian Perbaikan': item.detail_perbaikan || '-'
+        };
+      });
+
+      const worksheet = XLSX.utils.json_to_sheet(formattedData);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, 'Nilai_ASAS_Perbaikan');
+
+      const dateStamp = new Date().toISOString().slice(0, 10);
+      XLSX.writeFile(workbook, `Rekap_ASAS_SMAN1Kadipaten_${dateStamp}.xlsx`);
+      showToast('File Excel (.xlsx) berhasil diunduh!');
+    };
+
+    // =========================================================================
+    // 10B. RENDER HALAMAN ADMIN: PENGATURAN TAMPILAN DASBOR, MARQUEE & FOOTER
+    // =========================================================================
+    function buildAdminAppearanceHTML() {
+      return `
+        <div class="glass-panel rounded-3xl p-6 sm:p-8 max-w-4xl mx-auto">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 mb-6 border-b border-slate-200/80">
+            <div class="flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-600/20">
+                <i data-lucide="sliders-horizontal" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <h2 class="text-lg font-extrabold text-slate-900">Pengaturan Tampilan Dasbor & Teks Berjalan</h2>
+                <p class="text-xs text-slate-500">Ubah, edit, atau hapus nama aplikasi, teks ucapan selamat datang berjalan, judul dasbor, serta teks kredit footer.</p>
+              </div>
+            </div>
+            <button type="button" onclick="resetAppearanceDefaults()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition flex items-center gap-1.5 self-start sm:self-auto">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset Default
+            </button>
+          </div>
+
+          <form onsubmit="handleSaveAppearanceSettings(event)" class="space-y-5">
+            <div class="glass-card rounded-2xl p-5 space-y-4">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-blue-700 flex items-center gap-1.5">
+                <i data-lucide="building-2" class="w-4 h-4"></i> 1. Identitas, Logo & Nama Aplikasi
+              </h3>
+              <div class="grid grid-cols-1 sm:grid-cols-4 gap-3.5">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Inisial Logo (2 Huruf)</label>
+                  <input type="text" id="set-kode-logo" maxlength="3" value="${escapeHtml(uiSettings.kode_logo)}"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-extrabold uppercase outline-none focus:ring-2 focus:ring-blue-500" />
+                </div>
+                <div class="sm:col-span-3">
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Nama Aplikasi / Sekolah</label>
+                  <input type="text" id="set-nama-aplikasi" value="${escapeHtml(uiSettings.nama_aplikasi)}" placeholder="Contoh: SMAN 1 KADIPATEN"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold outline-none focus:ring-2 focus:ring-blue-500" />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 items-end">
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-bold text-slate-700 mb-1">URL / Gambar Logo (Otomatis terisi saat ganti logo dari Desktop)</label>
+                  <input type="text" id="set-url-logo" value="${escapeHtml(uiSettings.url_logo || '')}" placeholder="Kosongkan untuk memakai inisial logo"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:ring-2 focus:ring-blue-500" />
+                </div>
+                <button type="button" onclick="clearFieldValue('set-url-logo')" class="py-2.5 px-3.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs transition flex items-center justify-center gap-1.5">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus Gambar Logo
+                </button>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Subjudul Aplikasi</label>
+                <input type="text" id="set-subjudul-aplikasi" value="${escapeHtml(uiSettings.subjudul_aplikasi)}" placeholder="Contoh: Portal Nilai ASAS & Remedial"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-5 space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-emerald-700 flex items-center gap-1.5">
+                  <i data-lucide="megaphone" class="w-4 h-4"></i> 2. Ucapan Selamat Datang Animasi Berjalan
+                </h3>
+                <button type="button" onclick="clearFieldValue('set-teks-berjalan')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-[11px] transition flex items-center gap-1">
+                  <i data-lucide="trash-2" class="w-3 h-3"></i> Hapus Teks
+                </button>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Isi Teks Ucapan Selamat Datang Berjalan</label>
+                <textarea id="set-teks-berjalan" rows="2" placeholder="Kosongkan jika ingin menyembunyikan teks berjalan..."
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:ring-2 focus:ring-emerald-500">${escapeHtml(uiSettings.teks_berjalan)}</textarea>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Arah Animasi Gerak Teks</label>
+                <select id="set-arah-teks" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold outline-none focus:ring-2 focus:ring-emerald-500">
+                  <option value="rtl" ${uiSettings.arah_teks_berjalan === 'rtl' ? 'selected' : ''}>Berjalan dari Kanan ke Kiri (Standar)</option>
+                  <option value="ltr" ${uiSettings.arah_teks_berjalan === 'ltr' ? 'selected' : ''}>Berjalan dari Kiri ke Kanan</option>
+                  <option value="none" ${uiSettings.arah_teks_berjalan === 'none' ? 'selected' : ''}>Nonaktifkan / Sembunyikan Teks Berjalan</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-5 space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-indigo-700 flex items-center gap-1.5">
+                  <i data-lucide="layout-template" class="w-4 h-4"></i> 3. Tampilan Header Banner Dasbor Umum
+                </h3>
+                <button type="button" onclick="clearBannerTexts()" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-[11px] transition flex items-center gap-1">
+                  <i data-lucide="trash-2" class="w-3 h-3"></i> Hapus Semua Teks Banner
+                </button>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Label Badge Atas</label>
+                <input type="text" id="set-badge-hero" value="${escapeHtml(uiSettings.badge_hero)}" placeholder="Kosongkan untuk menghapus badge..."
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Judul Utama Dasbor</label>
+                <input type="text" id="set-judul-dasbor" value="${escapeHtml(uiSettings.judul_dasbor)}" placeholder="Kosongkan untuk menghapus judul..."
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Deskripsi / Petunjuk Singkat Dasbor</label>
+                <textarea id="set-deskripsi-dasbor" rows="2" placeholder="Kosongkan untuk menghapus deskripsi..."
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:ring-2 focus:ring-indigo-500">${escapeHtml(uiSettings.deskripsi_dasbor)}</textarea>
+              </div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-5 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                  <i data-lucide="pen-tool" class="w-4 h-4"></i> 4. Tulisan Kredit Footer Paling Bawah
+                </h3>
+                <button type="button" onclick="clearFieldValue('set-teks-footer')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-[11px] transition flex items-center gap-1">
+                  <i data-lucide="trash-2" class="w-3 h-3"></i> Hapus Footer
+                </button>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Teks Footer Bawah</label>
+                <input type="text" id="set-teks-footer" value="${escapeHtml(uiSettings.teks_footer)}" placeholder="Contoh: Kreatif by Asep Sahidin"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+            </div>
+
+            <button type="submit" class="w-full py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm shadow-lg shadow-blue-600/20 transition flex items-center justify-center gap-2">
+              <i data-lucide="save" class="w-4 h-4"></i> Simpan & Terapkan ke Dasbor Live
+            </button>
+          </form>
+        </div>
+      `;
+    }
+
+    window.clearFieldValue = (elId) => {
+      const el = document.getElementById(elId);
+      if (el) el.value = '';
+    };
+
+    window.clearBannerTexts = () => {
+      clearFieldValue('set-badge-hero');
+      clearFieldValue('set-judul-dasbor');
+      clearFieldValue('set-deskripsi-dasbor');
+    };
+
+    window.resetAppearanceDefaults = async () => {
+      uiSettings = { ...DEFAULT_UI_SETTINGS };
+      if (!IS_PREVIEW && supabase) {
+        try {
+          await supabase.from('pengaturan_tampilan').upsert([uiSettings]);
+        } catch (err) {
+          console.error(err);
+        }
+      }
+      showToast('Tampilan dikembalikan ke pengaturan awal.');
+      renderAll();
+    };
+
+    window.handleSaveAppearanceSettings = async (e) => {
+      e.preventDefault();
+      const updated = {
+        id: 'default',
+        kode_logo: document.getElementById('set-kode-logo').value.trim() || 'S1',
+        url_logo: document.getElementById('set-url-logo')?.value.trim() || '',
+        nama_aplikasi: document.getElementById('set-nama-aplikasi').value.trim(),
+        subjudul_aplikasi: document.getElementById('set-subjudul-aplikasi').value.trim(),
+        badge_hero: document.getElementById('set-badge-hero').value.trim(),
+        judul_dasbor: document.getElementById('set-judul-dasbor').value.trim(),
+        deskripsi_dasbor: document.getElementById('set-deskripsi-dasbor').value.trim(),
+        teks_berjalan: document.getElementById('set-teks-berjalan').value.trim(),
+        arah_teks_berjalan: document.getElementById('set-arah-teks').value,
+        teks_footer: document.getElementById('set-teks-footer').value.trim()
+      };
+
+      uiSettings = updated;
+
+      if (IS_PREVIEW) {
+        showToast('Pengaturan tampilan dasbor & footer berhasil diperbarui live!');
+        renderAll();
+        return;
+      }
+
+      try {
+        const { error } = await supabase.from('pengaturan_tampilan').upsert([updated]);
+        if (error) throw error;
+        showToast('Pengaturan tampilan berhasil disimpan & langsung aktif di Dasbor Umum!');
+        renderAll();
+      } catch (err) {
+        showToast('Gagal menyimpan pengaturan tampilan: ' + err.message);
+      }
+    };
+
+    // =========================================================================
+    // 11. UTILITAS HELPER
+    // =========================================================================
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      const text = document.getElementById('toast-message');
+      text.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 3800);
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
