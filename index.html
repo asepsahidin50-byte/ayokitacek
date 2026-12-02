@@ -465,14 +465,41 @@
 
   <!-- SCRIPT UTAMA (MODULE) -->
   <script type="module">
-    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+    import {
+      getFirestore,
+      collection,
+      doc,
+      getDoc,
+      getDocs,
+      setDoc,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      onSnapshot,
+      query,
+      orderBy
+    } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 
     // =========================================================================
-    // 1. KONFIGURASI APLIKASI & SAKLAR DEPLOYMENT
+    // 1. KONFIGURASI APLIKASI & SAKLAR DEPLOYMENT (FIREBASE)
     // =========================================================================
-    const IS_PREVIEW = false; // Ubah menjadi false SAAT DEPLOY agar mode preview & data dummy hilang dan terhubung 100% ke Supabase
-    const SUPABASE_URL = "https://qghtqblasktglnbcynpk.supabase.co";
-    const SUPABASE_ANON_KEY = "sb_publishable_ppoViYck9V22SdEZ0w6dow_k1gtGAMt";
+    const IS_PREVIEW = true; // Ubah menjadi false SAAT DEPLOY / PUBLISH agar terhubung murni ke Firebase tanpa data dummy
+
+const firebaseConfig = {
+  apiKey: "AIzaSyA3ezat-HiPZkydKAEAqc6neacEUb213rQ",
+  authDomain: "cekasas.firebaseapp.com",
+  projectId: "cekasas",
+  storageBucket: "cekasas.firebasestorage.app",
+  messagingSenderId: "1062702480945",
+  appId: "1:1062702480945:web:5cace14db2df6fbc2c1f10"
+    };
 
     // =========================================================================
     // 2. REGISTRASI SERVICE WORKER PWA SECARA DINAMIS (BLOB)
@@ -494,7 +521,12 @@
     // =========================================================================
     // 3. STATE GLOBAL APLIKASI
     // =========================================================================
-    let supabase = null;
+    let firebaseApp = null;
+    let auth = null;
+    let db = null;
+    let unsubscribeMapel = null;
+    let unsubscribeNilai = null;
+    let unsubscribeSettings = null;
     let currentAdmin = null;
     let activeTab = 'dashboard';
 
@@ -570,7 +602,7 @@
     };
 
     // =========================================================================
-    // 4. INISIALISASI MODE PREVIEW vs MODE PRODUKSI (SUPABASE)
+    // 4. INISIALISASI MODE PREVIEW vs MODE PRODUKSI (FIREBASE AUTH & FIRESTORE)
     // =========================================================================
     async function initApp() {
       runInitialSplashAnimation();
@@ -635,54 +667,35 @@
         renderAll();
       } else {
         try {
-          supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+          if (!firebaseConfig.apiKey || firebaseConfig.apiKey === 'API_KEY_ANDA' || !firebaseConfig.projectId || firebaseConfig.projectId === 'PROJECT_ID') {
+            throw new Error('Silakan isi firebaseConfig (apiKey, projectId, dll.) terlebih dahulu.');
+          }
 
-          const { data: { session } } = await supabase.auth.getSession();
-          currentAdmin = session ? session.user : null;
+          firebaseApp = initializeApp(firebaseConfig);
+          auth = getAuth(firebaseApp);
+          db = getFirestore(firebaseApp);
 
-          supabase.auth.onAuthStateChange((_event, session) => {
-            currentAdmin = session ? session.user : null;
+          onAuthStateChanged(auth, (user) => {
+            currentAdmin = user || null;
             if (!currentAdmin && activeTab !== 'dashboard') {
               activeTab = 'dashboard';
             }
             renderAll();
           });
 
-          await fetchSupabaseData();
-          setupSupabaseRealtime();
+          await fetchFirestoreInitial();
+          setupFirestoreRealtime();
           renderAll();
         } catch (err) {
-          console.error('Supabase Init Error:', err);
+          console.error('Firebase Init Error:', err);
           renderAll();
-          const detailMsg = err?.message || err?.details || String(err || 'Kesalahan jaringan');
-          if (!SUPABASE_URL || !SUPABASE_URL.startsWith('https://') || !SUPABASE_ANON_KEY) {
-            showToast('Periksa SUPABASE_URL & SUPABASE_ANON_KEY Anda (' + detailMsg + ').');
-          } else {
-            showToast('Koneksi Supabase bermasalah: ' + detailMsg);
-          }
+          const detailMsg = err?.message || String(err || 'Kesalahan koneksi');
+          showToast('Koneksi Firebase bermasalah: ' + detailMsg);
         }
       }
     }
 
-    async function fetchSupabaseData() {
-      if (IS_PREVIEW || !supabase) return;
-
-      const [resMapel, resNilai, resSettings] = await Promise.all([
-        supabase.from('mata_pelajaran').select('*').order('nama_mapel', { ascending: true }),
-        supabase.from('nilai_asas').select('*').order('nama_siswa', { ascending: true }),
-        supabase.from('pengaturan_tampilan').select('*').eq('id', 'default').maybeSingle()
-      ]);
-
-      if (resMapel.error) throw new Error('Tabel mata_pelajaran: ' + resMapel.error.message);
-      if (resNilai.error) throw new Error('Tabel nilai_asas: ' + resNilai.error.message);
-      if (resSettings.error) throw new Error('Tabel pengaturan_tampilan: ' + resSettings.error.message);
-
-      mapelList = resMapel.data || [];
-      nilaiList = resNilai.data || [];
-      if (resSettings && resSettings.data) {
-        uiSettings = { ...DEFAULT_UI_SETTINGS, ...resSettings.data };
-      }
-
+    function normalizeSelectionAfterDataChange() {
       if (!selectedMapelId && mapelList.length > 0) {
         selectedMapelId = mapelList[0].id;
         const kelasArr = mapelList[0].kelas_terhubung || [];
@@ -698,33 +711,73 @@
       }
     }
 
-    function setupSupabaseRealtime() {
-      if (IS_PREVIEW || !supabase) return;
+    async function fetchFirestoreInitial() {
+      if (IS_PREVIEW || !db) return;
 
-      supabase
-        .channel('public-asas-live')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'mata_pelajaran' }, async () => {
-          await fetchSupabaseData();
+      const [mapelSnap, nilaiSnap, settingsSnap] = await Promise.all([
+        getDocs(query(collection(db, 'mata_pelajaran'), orderBy('nama_mapel', 'asc'))),
+        getDocs(query(collection(db, 'nilai_asas'), orderBy('nama_siswa', 'asc'))),
+        getDoc(doc(db, 'pengaturan_tampilan', 'default'))
+      ]);
+
+      mapelList = mapelSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      nilaiList = nilaiSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      if (settingsSnap.exists()) {
+        uiSettings = { ...DEFAULT_UI_SETTINGS, ...settingsSnap.data(), id: 'default' };
+      }
+
+      normalizeSelectionAfterDataChange();
+    }
+
+    function setupFirestoreRealtime() {
+      if (IS_PREVIEW || !db) return;
+
+      if (unsubscribeMapel) unsubscribeMapel();
+      if (unsubscribeNilai) unsubscribeNilai();
+      if (unsubscribeSettings) unsubscribeSettings();
+
+      const statusEl = document.getElementById('realtime-status-text');
+      if (statusEl) statusEl.textContent = 'Firestore Live Aktif';
+
+      unsubscribeMapel = onSnapshot(
+        query(collection(db, 'mata_pelajaran'), orderBy('nama_mapel', 'asc')),
+        (snap) => {
+          mapelList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          normalizeSelectionAfterDataChange();
           renderAll();
-        })
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'nilai_asas' }, async () => {
-          await fetchSupabaseData();
+        },
+        (err) => {
+          console.error('Realtime mapel error:', err);
+        }
+      );
+
+      unsubscribeNilai = onSnapshot(
+        query(collection(db, 'nilai_asas'), orderBy('nama_siswa', 'asc')),
+        (snap) => {
+          nilaiList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
           renderAll();
-        })
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'pengaturan_tampilan' }, async () => {
-          await fetchSupabaseData();
-          renderAll();
-        })
-        .subscribe((status) => {
-          const el = document.getElementById('realtime-status-text');
-          if (el) {
-            el.textContent = status === 'SUBSCRIBED' ? 'Live Database Aktif' : 'Menghubungkan...';
+        },
+        (err) => {
+          console.error('Realtime nilai error:', err);
+        }
+      );
+
+      unsubscribeSettings = onSnapshot(
+        doc(db, 'pengaturan_tampilan', 'default'),
+        (snap) => {
+          if (snap.exists()) {
+            uiSettings = { ...DEFAULT_UI_SETTINGS, ...snap.data(), id: 'default' };
+            renderAll();
           }
-        });
+        },
+        (err) => {
+          console.error('Realtime settings error:', err);
+        }
+      );
     }
 
     // =========================================================================
-    // 5. FUNGSI AUTENTIKASI ADMIN
+    // 5. FUNGSI AUTENTIKASI ADMIN (FIREBASE AUTH)
     // =========================================================================
     window.openLoginModal = () => {
       document.getElementById('login-error-msg').classList.add('hidden');
@@ -766,10 +819,8 @@
       try {
         btn.disabled = true;
         btn.innerHTML = 'Memverifikasi...';
-        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-
-        currentAdmin = data.user;
+        const cred = await signInWithEmailAndPassword(auth, email, password);
+        currentAdmin = cred.user;
         activeTab = 'input-nilai';
         closeLoginModal();
         showToast('Selamat datang! Berhasil masuk ke Panel Guru/Admin.');
@@ -794,7 +845,7 @@
       }
 
       try {
-        await supabase.auth.signOut();
+        await signOut(auth);
         currentAdmin = null;
         activeTab = 'dashboard';
         showToast('Berhasil keluar dari sesi Admin.');
@@ -897,12 +948,14 @@
         const urlInput = document.getElementById('set-url-logo');
         if (urlInput) urlInput.value = dataUrl;
 
-        if (!IS_PREVIEW && supabase) {
+        if (!IS_PREVIEW && db) {
           try {
-            const { error } = await supabase.from('pengaturan_tampilan').upsert([uiSettings]);
-            if (error) throw error;
+            await setDoc(doc(db, 'pengaturan_tampilan', 'default'), {
+              ...uiSettings,
+              updated_at: new Date().toISOString()
+            }, { merge: true });
           } catch (err) {
-            showToast('Gagal menyimpan logo ke Supabase: ' + err.message);
+            showToast('Gagal menyimpan logo ke Firestore: ' + err.message);
           }
         }
 
@@ -1406,15 +1459,18 @@
       }
 
       try {
-        const { error } = await supabase.from('mata_pelajaran').insert([{
+        const docRef = await addDoc(collection(db, 'mata_pelajaran'), {
           nama_mapel,
           guru_pengampu,
           kkm,
-          kelas_terhubung
-        }]);
-        if (error) throw error;
-        await fetchSupabaseData();
-        showToast(`Mata pelajaran "${nama_mapel}" berhasil disimpan ke Supabase.`);
+          kelas_terhubung,
+          created_at: new Date().toISOString()
+        });
+        if (!selectedMapelId) {
+          selectedMapelId = docRef.id;
+          selectedKelas = kelas_terhubung[0];
+        }
+        showToast(`Mata pelajaran "${nama_mapel}" berhasil disimpan ke Firestore.`);
         renderAll();
       } catch (err) {
         showToast('Gagal menyimpan mapel: ' + err.message);
@@ -1437,12 +1493,9 @@
       }
 
       try {
-        const { error } = await supabase
-          .from('mata_pelajaran')
-          .update({ kelas_terhubung: merged })
-          .eq('id', mapelId);
-        if (error) throw error;
-        await fetchSupabaseData();
+        await updateDoc(doc(db, 'mata_pelajaran', mapelId), {
+          kelas_terhubung: merged
+        });
         showToast('Kelas baru berhasil dihubungkan.');
         renderAll();
       } catch (err) {
@@ -1464,9 +1517,11 @@
       }
 
       try {
-        const { error } = await supabase.from('mata_pelajaran').delete().eq('id', mapelId);
-        if (error) throw error;
-        await fetchSupabaseData();
+        const relatedNilai = nilaiList.filter(n => n.mapel_id === mapelId);
+        await Promise.all([
+          deleteDoc(doc(db, 'mata_pelajaran', mapelId)),
+          ...relatedNilai.map(n => deleteDoc(doc(db, 'nilai_asas', n.id)))
+        ]);
         showToast('Mata pelajaran dan data nilai terkait berhasil dihapus.');
         renderAll();
       } catch (err) {
@@ -1837,14 +1892,20 @@
           return;
         }
 
-        const { error } = await supabase.from('nilai_asas').insert(parsedRecords);
-        if (error) throw error;
+        const nowIso = new Date().toISOString();
+        await Promise.all(
+          parsedRecords.map(rec =>
+            addDoc(collection(db, 'nilai_asas'), {
+              ...rec,
+              updated_at: nowIso
+            })
+          )
+        );
 
         selectedMapelId = parsedRecords[0].mapel_id;
         selectedKelas = parsedRecords[0].kelas;
         fileInput.value = '';
-        await fetchSupabaseData();
-        showToast(`Berhasil mengimpor ${parsedRecords.length} data siswa ke Supabase!`);
+        showToast(`Berhasil mengimpor ${parsedRecords.length} data siswa ke Firestore!`);
         renderAll();
       } catch (err) {
         showToast('Gagal mengimpor file XLSX: ' + err.message);
@@ -1886,7 +1947,7 @@
       }
 
       try {
-        const { error } = await supabase.from('nilai_asas').insert([{
+        await addDoc(collection(db, 'nilai_asas'), {
           mapel_id,
           nisn,
           nama_siswa,
@@ -1896,13 +1957,12 @@
           nilai_kehadiran,
           nilai_akhir,
           status,
-          detail_perbaikan
-        }]);
-        if (error) throw error;
+          detail_perbaikan,
+          updated_at: new Date().toISOString()
+        });
 
         selectedMapelId = mapel_id;
         selectedKelas = kelas;
-        await fetchSupabaseData();
         showToast(`Nilai ${nama_siswa} berhasil tersimpan & tampil live!`);
         renderAll();
       } catch (err) {
@@ -1986,22 +2046,17 @@
       }
 
       try {
-        const { error } = await supabase
-          .from('nilai_asas')
-          .update({
-            nilai_awal,
-            nilai_perbaikan,
-            nilai_kehadiran,
-            nilai_akhir,
-            status,
-            detail_perbaikan,
-            updated_at: new Date().toISOString()
-          })
-          .eq('id', id);
+        await updateDoc(doc(db, 'nilai_asas', id), {
+          nilai_awal,
+          nilai_perbaikan,
+          nilai_kehadiran,
+          nilai_akhir,
+          status,
+          detail_perbaikan,
+          updated_at: new Date().toISOString()
+        });
 
-        if (error) throw error;
         closeRemedialModal();
-        await fetchSupabaseData();
         showToast('Data perbaikan berhasil diupdate secara live!');
         renderAll();
       } catch (err) {
@@ -2018,9 +2073,7 @@
       }
 
       try {
-        const { error } = await supabase.from('nilai_asas').delete().eq('id', id);
-        if (error) throw error;
-        await fetchSupabaseData();
+        await deleteDoc(doc(db, 'nilai_asas', id));
         showToast('Data nilai berhasil dihapus.');
         renderAll();
       } catch (err) {
@@ -2274,9 +2327,12 @@
 
     window.resetAppearanceDefaults = async () => {
       uiSettings = { ...DEFAULT_UI_SETTINGS };
-      if (!IS_PREVIEW && supabase) {
+      if (!IS_PREVIEW && db) {
         try {
-          await supabase.from('pengaturan_tampilan').upsert([uiSettings]);
+          await setDoc(doc(db, 'pengaturan_tampilan', 'default'), {
+            ...uiSettings,
+            updated_at: new Date().toISOString()
+          });
         } catch (err) {
           console.error(err);
         }
@@ -2298,7 +2354,8 @@
         deskripsi_dasbor: document.getElementById('set-deskripsi-dasbor').value.trim(),
         teks_berjalan: document.getElementById('set-teks-berjalan').value.trim(),
         arah_teks_berjalan: document.getElementById('set-arah-teks').value,
-        teks_footer: document.getElementById('set-teks-footer').value.trim()
+        teks_footer: document.getElementById('set-teks-footer').value.trim(),
+        updated_at: new Date().toISOString()
       };
 
       uiSettings = updated;
@@ -2310,8 +2367,7 @@
       }
 
       try {
-        const { error } = await supabase.from('pengaturan_tampilan').upsert([updated]);
-        if (error) throw error;
+        await setDoc(doc(db, 'pengaturan_tampilan', 'default'), updated);
         showToast('Pengaturan tampilan berhasil disimpan & langsung aktif di Dasbor Umum!');
         renderAll();
       } catch (err) {
