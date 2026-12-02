@@ -653,7 +653,13 @@
           renderAll();
         } catch (err) {
           console.error('Supabase Init Error:', err);
-          showToast('Gagal terhubung ke Supabase. Periksa URL & Anon Key Anda.');
+          renderAll();
+          const detailMsg = err?.message || err?.details || String(err || 'Kesalahan jaringan');
+          if (!SUPABASE_URL || !SUPABASE_URL.startsWith('https://') || !SUPABASE_ANON_KEY) {
+            showToast('Periksa SUPABASE_URL & SUPABASE_ANON_KEY Anda (' + detailMsg + ').');
+          } else {
+            showToast('Koneksi Supabase bermasalah: ' + detailMsg);
+          }
         }
       }
     }
@@ -667,8 +673,9 @@
         supabase.from('pengaturan_tampilan').select('*').eq('id', 'default').maybeSingle()
       ]);
 
-      if (resMapel.error) throw resMapel.error;
-      if (resNilai.error) throw resNilai.error;
+      if (resMapel.error) throw new Error('Tabel mata_pelajaran: ' + resMapel.error.message);
+      if (resNilai.error) throw new Error('Tabel nilai_asas: ' + resNilai.error.message);
+      if (resSettings.error) throw new Error('Tabel pengaturan_tampilan: ' + resSettings.error.message);
 
       mapelList = resMapel.data || [];
       nilaiList = resNilai.data || [];
