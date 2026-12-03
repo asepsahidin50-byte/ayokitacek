@@ -378,7 +378,7 @@
     // KONFIGURASI FIREBASE (Ubah IS_PREVIEW = false saat deploy produksi)
     // =========================================================================
     const IS_PREVIEW = false;
-const firebaseConfig = {
+    const FIREBASE_CONFIG = {
   apiKey: "AIzaSyC83KUTY8c-34UEDABD3xRnGwJFeruhwPw",
   authDomain: "asas26.firebaseapp.com",
   projectId: "asas26",
@@ -390,6 +390,27 @@ const firebaseConfig = {
     let firebaseApp = null;
     let auth = null;
     let db = null;
+
+    function ensureFirebaseInitialized() {
+      const resolvedConfig = (typeof FIREBASE_CONFIG !== 'undefined' && FIREBASE_CONFIG && typeof FIREBASE_CONFIG === 'object')
+        ? FIREBASE_CONFIG
+        : (window.__FIREBASE_CONFIG__ || null);
+
+      if (!resolvedConfig || !resolvedConfig.apiKey || String(resolvedConfig.apiKey).startsWith('YOUR_')) {
+        return false;
+      }
+
+      if (!firebaseApp) {
+        firebaseApp = initializeApp(resolvedConfig);
+      }
+      if (!auth) {
+        auth = getAuth(firebaseApp);
+      }
+      if (!db) {
+        db = getFirestore(firebaseApp);
+      }
+      return true;
+    }
 
     const DEFAULT_UI_SETTINGS = {
       kode_logo: 'S1',
@@ -718,6 +739,9 @@ const firebaseConfig = {
       }
 
       try {
+        if (!ensureFirebaseInitialized() || !auth) {
+          throw new Error('Konfigurasi Firebase belum diisi dengan benar (FIREBASE_CONFIG).');
+        }
         const btn = document.getElementById('btn-submit-login');
         if (btn) btn.textContent = 'Memproses...';
         const cred = await signInWithEmailAndPassword(auth, email, password);
@@ -726,10 +750,31 @@ const firebaseConfig = {
         showToast('Selamat datang, Admin!');
         renderAll();
       } catch (err) {
-        showToast('Login gagal: ' + err.message);
+        showToast('Login gagal: ' + (err?.message || 'Terjadi kesalahan'));
       } finally {
         const btn = document.getElementById('btn-submit-login');
         if (btn) btn.textContent = 'Masuk Panel Admin';
+      }
+    };
+
+    window.handleAdminLogout = async () => {
+      if (IS_PREVIEW) {
+        currentAdmin = null;
+        activeTab = 'dasbor';
+        showToast('Anda telah keluar dari Panel Admin.');
+        renderAll();
+        return;
+      }
+      try {
+        if (auth) {
+          await signOut(auth);
+        }
+        currentAdmin = null;
+        activeTab = 'dasbor';
+        showToast('Berhasil logout.');
+        renderAll();
+      } catch (err) {
+        showToast('Gagal logout: ' + (err?.message || 'Gagal logout'));
       }
     };
 
@@ -2067,9 +2112,11 @@ const firebaseConfig = {
       }
 
       try {
-        firebaseApp = initializeApp(FIREBASE_CONFIG);
-        auth = getAuth(firebaseApp);
-        db = getFirestore(firebaseApp);
+        if (!ensureFirebaseInitialized() || !auth || !db) {
+          showConnectionError('Konfigurasi FIREBASE_CONFIG belum diisi. Isi kredensial proyek Firebase Anda lalu ubah IS_PREVIEW = false.');
+          renderAll();
+          return;
+        }
 
         onAuthStateChanged(auth, (user) => {
           currentAdmin = user || null;
@@ -2102,7 +2149,7 @@ const firebaseConfig = {
 
         renderAll();
       } catch (err) {
-        showConnectionError('Gagal menginisialisasi Firebase: ' + err.message);
+        showConnectionError('Gagal menginisialisasi Firebase: ' + (err?.message || 'Error tidak diketahui'));
         renderAll();
       }
     }
