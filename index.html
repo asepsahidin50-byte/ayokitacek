@@ -1,4 +1,3 @@
-<!-- ... existing code ... -->
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -46,8 +45,8 @@
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-blue-600 selection:text-white">
-  <div id="app"></div>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-blue-600 selection:text-white min-h-screen flex flex-col">
+  <div id="app" class="flex-1 flex flex-col"></div>
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
   <div id="modal-container" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4"></div>
 
@@ -65,7 +64,6 @@
       doc,
       addDoc,
       setDoc,
-      updateDoc,
       deleteDoc,
       onSnapshot,
       writeBatch
@@ -92,8 +90,6 @@ const firebaseConfig = {
   messagingSenderId: "520606316252",
   appId: "1:520606316252:web:6ca2ba5eef05a5e235e619"
     };
-    );
-
     const IS_PREVIEW = !hasValidFirebaseConfig;
 
     let firebaseApp = null;
@@ -230,6 +226,10 @@ const firebaseConfig = {
           updated_at: new Date().toISOString()
         }
       ];
+
+      if (!selectedMapelId && mapelList.length > 0) {
+        selectedMapelId = mapelList[0].id;
+      }
     }
 
     function computeFinalScore(nilaiAwal, nilaiPerbaikan, nilaiKehadiran, kehadiranAktif = settingsData.tampil_kehadiran) {
@@ -860,9 +860,8 @@ const firebaseConfig = {
           if (String(row.status || "").toUpperCase() !== selectedStatusFilter) return false;
         }
         if (queryNorm) {
-          const namaNorm = String(row.nama_siswa || "").toLowerCase();
-          const nisnNorm = String(row.nisn || "").toLowerCase();
-          if (!namaNorm.includes(queryNorm) && !nisnNorm.includes(queryNorm)) return false;
+          const hay = `${row.nisn || ""} ${row.nama_siswa || ""} ${row.kelas || ""} ${row.detail_perbaikan || ""}`.toLowerCase();
+          if (!hay.includes(queryNorm)) return false;
         }
         return true;
       });
@@ -870,66 +869,58 @@ const firebaseConfig = {
       return { activeMapel, availableKelas, filteredRows };
     }
 
-    function renderDasborTableRows(rows, activeMapel) {
-      const kkmValue = Number(activeMapel?.kkm ?? 75);
+    function renderStatusBadge(status) {
+      const norm = String(status || "").toUpperCase();
+      if (norm === "LULUS") {
+        return `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">LULUS</span>`;
+      }
+      if (norm === "SUDAH PERBAIKAN") {
+        return `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800 dark:bg-blue-950/80 dark:text-blue-300 border border-blue-200 dark:border-blue-800">SUDAH PERBAIKAN</span>`;
+      }
+      return `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 border border-amber-200 dark:border-amber-800">HARUS PERBAIKAN</span>`;
+    }
+
+    function renderDasborRowsHtml(rows) {
       if (!rows.length) {
         return `
           <tr>
-            <td colspan="9" class="px-4 py-8 text-center text-sm text-slate-500">
-              Belum ada data nilai siswa untuk filter yang dipilih.
+            <td colspan="9" class="px-4 py-10 text-center text-sm text-slate-500 dark:text-slate-400">
+              Tidak ada data nilai siswa yang sesuai dengan filter saat ini.
             </td>
           </tr>
         `;
       }
-
       return rows
-        .map((row, index) => {
-          const computedAkhir = computeFinalScore(
-            row.nilai_awal,
-            row.nilai_perbaikan,
-            row.nilai_kehadiran,
-            settingsData.tampil_kehadiran
-          );
-          const finalDisplay = settingsData.tampil_nilai_akhir
-            ? `<span class="font-extrabold text-blue-600 dark:text-blue-400">${escapeHtml(computedAkhir)}</span>`
-            : `<span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Dalam Proses</span>`;
-
+        .map((row, idx) => {
+          const nilaiPerbaikanDisplay =
+            row.nilai_perbaikan !== null && row.nilai_perbaikan !== undefined
+              ? escapeHtml(row.nilai_perbaikan)
+              : `<span class="text-slate-400">-</span>`;
           const kehadiranDisplay = settingsData.tampil_kehadiran
-            ? `<span class="font-semibold">${escapeHtml(row.nilai_kehadiran ?? 100)}</span>`
-            : `<span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Dalam Proses</span>`;
-
-          const tuntasBadge =
-            settingsData.tampil_nilai_akhir && computedAkhir >= kkmValue
-              ? `<span class="inline-flex items-center gap-1 mt-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">🏆 Tuntas KKM</span>`
-              : "";
-
-          const statusUpper = String(row.status || "").toUpperCase();
-          const statusBadgeClass =
-            statusUpper === "LULUS"
-              ? "bg-emerald-100 text-emerald-700"
-              : statusUpper === "SUDAH PERBAIKAN"
-              ? "bg-sky-100 text-sky-700"
-              : "bg-rose-100 text-rose-700";
+            ? escapeHtml(row.nilai_kehadiran ?? 100)
+            : `<span class="text-xs italic text-slate-400">Dalam Proses</span>`;
+          const akhirDisplay = settingsData.tampil_nilai_akhir
+            ? `<span class="font-bold text-slate-900 dark:text-white">${escapeHtml(row.nilai_akhir)}</span>`
+            : `<span class="text-xs italic text-slate-400">Dalam Proses</span>`;
 
           return `
-            <tr class="border-t border-slate-100 dark:border-slate-800 text-sm hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
-              <td class="px-4 py-3 text-slate-500 font-medium">${index + 1}</td>
-              <td class="px-4 py-3">
-                <div class="font-bold text-slate-900 dark:text-white">${escapeHtml(row.nama_siswa)}</div>
-                ${tuntasBadge}
-                <div class="text-xs text-slate-500 mt-0.5">NISN: ${escapeHtml(row.nisn)}</div>
+            <tr class="border-b border-slate-200/80 dark:border-slate-800 hover:bg-slate-50/90 dark:hover:bg-slate-800/40 transition-colors">
+              <td class="px-4 py-3 text-xs font-semibold text-slate-500">${idx + 1}</td>
+              <td class="px-4 py-3 text-xs font-mono text-slate-600 dark:text-slate-300">${escapeHtml(row.nisn)}</td>
+              <td class="px-4 py-3 text-sm font-semibold text-slate-900 dark:text-slate-100">${escapeHtml(row.nama_siswa)}</td>
+              <td class="px-4 py-3 text-xs font-semibold">
+                <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">${escapeHtml(row.kelas)}</span>
               </td>
+              <td class="px-4 py-3 text-sm text-right font-medium">${escapeHtml(row.nilai_awal)}</td>
+              <td class="px-4 py-3 text-sm text-right font-medium">${nilaiPerbaikanDisplay}</td>
+              <td class="px-4 py-3 text-sm text-right">${kehadiranDisplay}</td>
+              <td class="px-4 py-3 text-sm text-right">${akhirDisplay}</td>
               <td class="px-4 py-3">
-                <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">${escapeHtml(row.kelas)}</span>
+                <div class="flex flex-col gap-1">
+                  <div>${renderStatusBadge(row.status)}</div>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">${escapeHtml(row.detail_perbaikan || "-")}</p>
+                </div>
               </td>
-              <td class="px-4 py-3 font-semibold">${escapeHtml(row.nilai_awal)}</td>
-              <td class="px-4 py-3 font-semibold text-violet-600 dark:text-violet-400">${row.nilai_perbaikan ?? "-"}</td>
-              <td class="px-4 py-3">${kehadiranDisplay}</td>
-              <td class="px-4 py-3">${finalDisplay}</td>
-              <td class="px-4 py-3">
-                <span class="inline-block px-2.5 py-1 rounded-full text-[11px] font-extrabold ${statusBadgeClass}">${escapeHtml(row.status)}</span>
-              </td>
-              <td class="px-4 py-3 text-xs text-slate-600 dark:text-slate-300">${escapeHtml(row.detail_perbaikan || "-")}</td>
             </tr>
           `;
         })
@@ -939,638 +930,552 @@ const firebaseConfig = {
     function updateDasborTableOnly() {
       const tbody = document.getElementById("dasbor-table-body");
       if (!tbody) return;
-      const { activeMapel, filteredRows } = getFilteredDasborRows();
-      tbody.innerHTML = renderDasborTableRows(filteredRows, activeMapel);
+      const { filteredRows } = getFilteredDasborRows();
+      tbody.innerHTML = renderDasborRowsHtml(filteredRows);
+      const countBadge = document.getElementById("dasbor-count-badge");
+      if (countBadge) {
+        countBadge.textContent = `${filteredRows.length} Siswa`;
+      }
     }
 
     function renderDasborView() {
       const { activeMapel, availableKelas, filteredRows } = getFilteredDasborRows();
-      const marqueeClass =
-        settingsData.arah_teks_berjalan === "ltr"
-          ? "animate-marquee-ltr"
-          : settingsData.arah_teks_berjalan === "rtl"
-          ? "animate-marquee-rtl"
-          : "";
+      const baseScope = nilaiList.filter((r) => {
+        if (activeMapel && r.mapel_id !== activeMapel.id) return false;
+        if (selectedKelas && String(r.kelas || "").trim().toLowerCase() !== selectedKelas.toLowerCase()) return false;
+        return true;
+      });
+      const countLulus = baseScope.filter((r) => String(r.status).toUpperCase() === "LULUS").length;
+      const countSudah = baseScope.filter((r) => String(r.status).toUpperCase() === "SUDAH PERBAIKAN").length;
+      const countHarus = baseScope.filter((r) => String(r.status).toUpperCase() === "HARUS PERBAIKAN").length;
 
       return `
-        <div class="space-y-6">
-          ${
-            settingsData.teks_berjalan
-              ? `<div class="bg-blue-600 text-white rounded-2xl px-4 py-2.5 overflow-hidden text-xs sm:text-sm font-medium shadow-sm">
-                   <div class="${marqueeClass}">${escapeHtml(settingsData.teks_berjalan)}</div>
-                 </div>`
-              : ""
-          }
-
-          <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3">
-            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-sky-50 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300">
-              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-              ${escapeHtml(settingsData.badge_hero || "PENGUMUMAN RESMI LIVE")}
-            </span>
-            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-              ${escapeHtml(settingsData.judul_dasbor)}
-            </h1>
-            <p class="text-sm text-slate-600 dark:text-slate-300 max-w-3xl">
-              ${escapeHtml(settingsData.deskripsi_dasbor)}
-            </p>
-          </div>
-
-          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div>
-              <label class="block text-xs font-bold mb-1.5">1. Pilih Mata Pelajaran</label>
-              <select onchange="handleMapelChange(this.value)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-semibold">
-                ${mapelList
-                  .map(
-                    (mp) =>
-                      `<option value="${escapeHtml(mp.id)}" ${activeMapel && mp.id === activeMapel.id ? "selected" : ""}>${escapeHtml(mp.nama_mapel)}</option>`
-                  )
-                  .join("")}
-              </select>
-            </div>
-
-            <div>
-              <label class="block text-xs font-bold mb-1.5">2. Pilih Kelas</label>
-              <select onchange="handleKelasChange(this.value)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-semibold">
-                <option value="">Semua Kelas</option>
-                ${availableKelas
-                  .map(
-                    (kls) =>
-                      `<option value="${escapeHtml(kls)}" ${selectedKelas === kls ? "selected" : ""}>${escapeHtml(kls)}</option>`
-                  )
-                  .join("")}
-              </select>
-            </div>
-
-            <div>
-              <label class="block text-xs font-bold mb-1.5">3. Filter Status</label>
-              <select onchange="handleStatusFilterChange(this.value)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-semibold">
-                <option value="SEMUA" ${selectedStatusFilter === "SEMUA" ? "selected" : ""}>Semua Status</option>
-                <option value="LULUS" ${selectedStatusFilter === "LULUS" ? "selected" : ""}>LULUS</option>
-                <option value="SUDAH PERBAIKAN" ${selectedStatusFilter === "SUDAH PERBAIKAN" ? "selected" : ""}>SUDAH PERBAIKAN</option>
-                <option value="HARUS PERBAIKAN" ${selectedStatusFilter === "HARUS PERBAIKAN" ? "selected" : ""}>HARUS PERBAIKAN</option>
-              </select>
-            </div>
-
-            <div>
-              <label class="block text-xs font-bold mb-1.5">Cari Nama / NISN</label>
-              <input
-                type="text"
-                value="${escapeHtml(searchQuery)}"
-                oninput="handleSearchInput(this.value)"
-                placeholder="Ketik nama atau NISN..."
-                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
-              />
+        <section class="space-y-6">
+          <div class="rounded-3xl bg-gradient-to-br from-blue-700 via-indigo-700 to-slate-900 text-white p-6 sm:p-8 shadow-xl relative overflow-hidden">
+            <div class="relative z-10 max-w-3xl space-y-3">
+              <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold tracking-wider uppercase bg-white/15 backdrop-blur-sm border border-white/20">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                ${escapeHtml(settingsData.badge_hero)}
+              </span>
+              <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
+                ${escapeHtml(settingsData.judul_dasbor)}
+              </h1>
+              <p class="text-sm sm:text-base text-blue-100/90 leading-relaxed">
+                ${escapeHtml(settingsData.deskripsi_dasbor)}
+              </p>
             </div>
           </div>
 
-          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+              <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Siswa Terdata</p>
+              <p class="text-2xl font-extrabold mt-1">${baseScope.length}</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-900/60 shadow-sm">
+              <p class="text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Lulus Murni</p>
+              <p class="text-2xl font-extrabold mt-1 text-emerald-700 dark:text-emerald-300">${countLulus}</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-blue-200 dark:border-blue-900/60 shadow-sm">
+              <p class="text-xs font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400">Sudah Perbaikan</p>
+              <p class="text-2xl font-extrabold mt-1 text-blue-700 dark:text-blue-300">${countSudah}</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-900/60 shadow-sm">
+              <p class="text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">Harus Perbaikan</p>
+              <p class="text-2xl font-extrabold mt-1 text-amber-700 dark:text-amber-300">${countHarus}</p>
+            </div>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
               <div>
-                <h2 class="text-lg font-extrabold">
-                  ${escapeHtml(activeMapel?.nama_mapel || "Mata Pelajaran")}${selectedKelas ? ` — Kelas ${escapeHtml(selectedKelas)}` : ""}
-                </h2>
-                <p class="text-xs text-slate-500">
-                  Guru: ${escapeHtml(activeMapel?.guru_pengampu || "-")} • KKM: <span class="font-bold">${escapeHtml(activeMapel?.kkm ?? 75)}</span>
-                </p>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">1. Mata Pelajaran</label>
+                <select onchange="handleMapelChange(this.value)" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-600">
+                  ${
+                    mapelList.length
+                      ? mapelList
+                          .map(
+                            (mp) =>
+                              `<option value="${escapeHtml(mp.id)}" ${activeMapel && activeMapel.id === mp.id ? "selected" : ""}>${escapeHtml(mp.nama_mapel)} (KKM: ${escapeHtml(mp.kkm)})</option>`
+                          )
+                          .join("")
+                      : `<option value="">Belum ada Mata Pelajaran</option>`
+                  }
+                </select>
               </div>
-              <span class="text-xs font-semibold text-slate-500">${filteredRows.length} siswa ditampilkan</span>
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">2. Pilih Kelas</label>
+                <select onchange="handleKelasChange(this.value)" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-600">
+                  <option value="">Semua Kelas (${availableKelas.length})</option>
+                  ${availableKelas
+                    .map(
+                      (kls) =>
+                        `<option value="${escapeHtml(kls)}" ${selectedKelas === kls ? "selected" : ""}>${escapeHtml(kls)}</option>`
+                    )
+                    .join("")}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">3. Status Kelulusan</label>
+                <select onchange="handleStatusFilterChange(this.value)" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-600">
+                  <option value="SEMUA" ${selectedStatusFilter === "SEMUA" ? "selected" : ""}>Semua Status</option>
+                  <option value="LULUS" ${selectedStatusFilter === "LULUS" ? "selected" : ""}>LULUS</option>
+                  <option value="SUDAH PERBAIKAN" ${selectedStatusFilter === "SUDAH PERBAIKAN" ? "selected" : ""}>SUDAH PERBAIKAN</option>
+                  <option value="HARUS PERBAIKAN" ${selectedStatusFilter === "HARUS PERBAIKAN" ? "selected" : ""}>HARUS PERBAIKAN</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">4. Cari Nama / NISN</label>
+                <input
+                  type="text"
+                  value="${escapeHtml(searchQuery)}"
+                  oninput="handleSearchInput(this.value)"
+                  placeholder="Ketik nama atau NISN..."
+                  class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
+                />
+              </div>
             </div>
 
+            ${
+              activeMapel
+                ? `<div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400">
+                    <div>
+                      Guru Pengampu: <strong class="text-slate-900 dark:text-slate-200">${escapeHtml(activeMapel.guru_pengampu || "-")}</strong> •
+                      KKM: <strong class="text-blue-600 dark:text-blue-400">${escapeHtml(activeMapel.kkm)}</strong>
+                    </div>
+                    <span id="dasbor-count-badge" class="px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-bold">
+                      ${filteredRows.length} Siswa
+                    </span>
+                  </div>`
+                : ""
+            }
+          </div>
+
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse">
                 <thead>
-                  <tr class="bg-slate-50 dark:bg-slate-800/60 text-[11px] font-bold uppercase text-slate-500">
-                    <th class="px-4 py-3">NO</th>
-                    <th class="px-4 py-3">NISN & NAMA SISWA</th>
-                    <th class="px-4 py-3">KELAS</th>
-                    <th class="px-4 py-3">NILAI AWAL</th>
-                    <th class="px-4 py-3">PERBAIKAN</th>
-                    <th class="px-4 py-3">KEHADIRAN</th>
-                    <th class="px-4 py-3">NILAI AKHIR</th>
-                    <th class="px-4 py-3">STATUS</th>
-                    <th class="px-4 py-3">RINCIAN PERBAIKAN</th>
+                  <tr class="bg-slate-100/80 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                    <th class="px-4 py-3.5">No</th>
+                    <th class="px-4 py-3.5">NISN</th>
+                    <th class="px-4 py-3.5">Nama Siswa</th>
+                    <th class="px-4 py-3.5">Kelas</th>
+                    <th class="px-4 py-3.5 text-right">Nilai Awal</th>
+                    <th class="px-4 py-3.5 text-right">Perbaikan</th>
+                    <th class="px-4 py-3.5 text-right">Kehadiran</th>
+                    <th class="px-4 py-3.5 text-right">Nilai Akhir</th>
+                    <th class="px-4 py-3.5">Status & Rincian Perbaikan</th>
                   </tr>
                 </thead>
                 <tbody id="dasbor-table-body">
-                  ${renderDasborTableRows(filteredRows, activeMapel)}
+                  ${renderDasborRowsHtml(filteredRows)}
                 </tbody>
               </table>
             </div>
           </div>
-        </div>
+        </section>
       `;
     }
 
-    function renderAdminLoginCard() {
+    function renderAdminLoginView() {
       return `
-        <div class="max-w-md mx-auto bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-5">
-          <div>
-            <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-blue-50 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 mb-2">Akses Administrator</span>
-            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">Login Akun Admin</h2>
-            <p class="text-xs sm:text-sm text-slate-500 mt-1">Masuk menggunakan email dan password admin untuk mengelola nilai, mata pelajaran, serta pengaturan tampilan.</p>
-          </div>
-
-          <form onsubmit="handleLoginSubmit(event)" class="space-y-4">
-            <div>
-              <label class="block text-xs font-bold mb-1.5">Email Admin</label>
-              <input id="login-email" type="email" required placeholder="admin@sman1kadipaten.sch.id" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+        <section class="max-w-md mx-auto py-8">
+          <div class="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl space-y-5">
+            <div class="space-y-1 text-center">
+              <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300">
+                AREA ADMINISTRATOR
+              </span>
+              <h2 class="text-xl font-extrabold">Login Panel Guru / Admin</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">
+                ${IS_PREVIEW ? "Mode Preview aktif: Anda dapat masuk dengan email & password simulasi." : "Masuk menggunakan akun Firebase Authentication Anda."}
+              </p>
             </div>
-            <div>
-              <label class="block text-xs font-bold mb-1.5">Password</label>
-              <input id="login-password" type="password" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
-            </div>
-            <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold">Masuk ke Panel Admin</button>
-          </form>
-        </div>
-      `;
-    }
-
-    function renderAdminMapelSubTab() {
-      return `
-        <div class="space-y-6">
-          <form onsubmit="handleSaveMapelSubmit(event)" class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 space-y-4">
-            <h3 class="text-base font-bold">+ Tambah Mata Pelajaran & KKM</h3>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <form onsubmit="handleLoginSubmit(event)" class="space-y-4">
               <div>
-                <label class="block text-xs font-semibold mb-1">Nama Mata Pelajaran</label>
-                <input id="mapel-nama" type="text" required placeholder="Contoh: Bahasa Indonesia" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+                <label class="block text-xs font-bold mb-1">Email Admin</label>
+                <input id="login-email" type="email" required value="${IS_PREVIEW ? "admin@sman1kadipaten.sch.id" : ""}" placeholder="admin@sekolah.sch.id" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
               </div>
               <div>
-                <label class="block text-xs font-semibold mb-1">Guru Pengampu</label>
-                <input id="mapel-guru" type="text" placeholder="Nama guru pengampu" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+                <label class="block text-xs font-bold mb-1">Password</label>
+                <input id="login-password" type="password" required value="${IS_PREVIEW ? "admin123" : ""}" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
               </div>
-              <div>
-                <label class="block text-xs font-semibold mb-1">KKM</label>
-                <input id="mapel-kkm" type="number" step="0.01" value="75" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold mb-1">Kelas Terhubung (Pisahkan Koma)</label>
-                <input id="mapel-kelas" type="text" placeholder="Contoh: X-1, X-2, XII A" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
-              </div>
-            </div>
-            <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold">Simpan Mata Pelajaran</button>
-          </form>
-
-          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden">
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse">
-                <thead>
-                  <tr class="bg-slate-50 dark:bg-slate-800/60 text-[11px] font-bold uppercase text-slate-500">
-                    <th class="px-4 py-3">MATA PELAJARAN</th>
-                    <th class="px-4 py-3">GURU PENGAMPU</th>
-                    <th class="px-4 py-3">KKM</th>
-                    <th class="px-4 py-3">KELAS TERHUBUNG</th>
-                    <th class="px-4 py-3">AKSI</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${mapelList
-                    .map(
-                      (mp) => `
-                    <tr class="border-t border-slate-100 dark:border-slate-800 text-sm">
-                      <td class="px-4 py-3 font-bold">${escapeHtml(mp.nama_mapel)}</td>
-                      <td class="px-4 py-3">${escapeHtml(mp.guru_pengampu || "-")}</td>
-                      <td class="px-4 py-3 font-bold text-blue-600">${escapeHtml(mp.kkm ?? 75)}</td>
-                      <td class="px-4 py-3 text-xs">${escapeHtml((mp.kelas_terhubung || []).join(", ") || "-")}</td>
-                      <td class="px-4 py-3">
-                        <button type="button" onclick="handleDeleteMapel('${escapeHtml(mp.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold">Hapus</button>
-                      </td>
-                    </tr>
-                  `
-                    )
-                    .join("")}
-                </tbody>
-              </table>
-            </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md transition-colors">
+                Masuk ke Panel Admin
+              </button>
+            </form>
           </div>
-        </div>
+        </section>
       `;
     }
 
-    function renderAdminSettingsSubTab() {
-      return `
-        <form onsubmit="handleSaveDisplaySettings(event)" class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 space-y-5">
-          <div>
-            <h3 class="text-lg font-extrabold">Pengaturan Tampilan Dasbor, Nilai Akhir & Kehadiran</h3>
-            <p class="text-xs text-slate-500 mt-0.5">Atur identitas aplikasi, pengumuman berjalan, status kolom Kehadiran, serta status tampil Nilai Akhir.</p>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-bold mb-1">Mode Kolom Nilai Akhir</label>
-              <select id="cfg-tampil-nilai-akhir" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-semibold">
-                <option value="tampil" ${settingsData.tampil_nilai_akhir ? "selected" : ""}>Ditampilkan</option>
-                <option value="proses" ${!settingsData.tampil_nilai_akhir ? "selected" : ""}>Dalam Proses</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-bold mb-1">Mode Nilai Kehadiran</label>
-              <select id="cfg-tampil-kehadiran" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-semibold">
-                <option value="aktif" ${settingsData.tampil_kehadiran ? "selected" : ""}>Aktif (Berpengaruh ke Nilai Akhir)</option>
-                <option value="proses" ${!settingsData.tampil_kehadiran ? "selected" : ""}>Dalam Proses (Tidak Berpengaruh ke Nilai Akhir)</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div>
-              <label class="block text-xs font-semibold mb-1">Kode Logo</label>
-              <input id="cfg-kode-logo" type="text" value="${escapeHtml(settingsData.kode_logo || "S1")}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold mb-1">Nama Aplikasi</label>
-              <input id="cfg-nama-aplikasi" type="text" value="${escapeHtml(settingsData.nama_aplikasi || "")}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold mb-1">Subjudul Aplikasi</label>
-              <input id="cfg-subjudul-aplikasi" type="text" value="${escapeHtml(settingsData.subjudul_aplikasi || "")}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-semibold mb-1">Badge Hero</label>
-              <input id="cfg-badge-hero" type="text" value="${escapeHtml(settingsData.badge_hero || "")}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold mb-1">URL Logo (Opsional)</label>
-              <input id="cfg-url-logo" type="text" value="${escapeHtml(settingsData.url_logo || "")}" placeholder="https://..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-xs font-semibold mb-1">Judul Dasbor</label>
-            <input id="cfg-judul-dasbor" type="text" value="${escapeHtml(settingsData.judul_dasbor || "")}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
-          </div>
-
-          <div>
-            <label class="block text-xs font-semibold mb-1">Deskripsi Dasbor</label>
-            <textarea id="cfg-deskripsi-dasbor" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">${escapeHtml(settingsData.deskripsi_dasbor || "")}</textarea>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div class="sm:col-span-2">
-              <label class="block text-xs font-semibold mb-1">Teks Berjalan</label>
-              <input id="cfg-teks-berjalan" type="text" value="${escapeHtml(settingsData.teks_berjalan || "")}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold mb-1">Arah Teks Berjalan</label>
-              <select id="cfg-arah-teks" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
-                <option value="rtl" ${settingsData.arah_teks_berjalan === "rtl" ? "selected" : ""}>Kanan ke Kiri</option>
-                <option value="ltr" ${settingsData.arah_teks_berjalan === "ltr" ? "selected" : ""}>Kiri ke Kanan</option>
-                <option value="none" ${settingsData.arah_teks_berjalan === "none" ? "selected" : ""}>Nonaktif</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-xs font-semibold mb-1">Teks Footer</label>
-            <input id="cfg-teks-footer" type="text" value="${escapeHtml(settingsData.teks_footer || "Kreatif by Asep Sahidin")}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
-          </div>
-
-          <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold">Simpan Pengaturan Tampilan</button>
-        </form>
-      `;
-    }
-
-    function renderAdminAccountSubTab() {
-      return `
-        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 mb-1">Status Sesi Aktif</span>
-            <h3 class="text-lg font-extrabold">Akun Administrator</h3>
-            <p class="text-xs text-slate-500 mt-0.5">Login sebagai: <span class="font-bold text-slate-700 dark:text-slate-200">${escapeHtml(currentAdmin?.email || "Admin")}</span></p>
-          </div>
-          <button type="button" onclick="handleLogoutAdmin()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold">Keluar / Logout</button>
-        </div>
-      `;
-    }
-
-    function renderAdminView() {
-      if (!currentAdmin && !IS_PREVIEW) {
-        return renderAdminLoginCard();
-      }
-
-      const activeMapel = mapelList.find((m) => m.id === selectedMapelId) || mapelList[0] || null;
-      const deleteTargetMapel = bulkDeleteMapelId || (activeMapel ? activeMapel.id : "");
-      const classesForDelete = Array.from(
+    function renderAdminPanelView() {
+      const bulkKelasOptions = Array.from(
         new Set(
           nilaiList
-            .filter((r) => !deleteTargetMapel || r.mapel_id === deleteTargetMapel)
+            .filter((r) => !bulkDeleteMapelId || r.mapel_id === bulkDeleteMapelId)
             .map((r) => String(r.kelas || "").trim())
             .filter(Boolean)
         )
       );
 
-      let subTabBody = "";
-      if (adminTab === "kelola-mapel") {
-        subTabBody = renderAdminMapelSubTab();
-      } else if (adminTab === "pengaturan-tampilan") {
-        subTabBody = renderAdminSettingsSubTab();
-      } else if (adminTab === "akun-admin") {
-        subTabBody = renderAdminAccountSubTab();
-      } else {
-        subTabBody = `
-          <form onsubmit="handleManualInputNilai(event)" class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 space-y-4">
-            <h3 class="text-base font-bold">+ Input Nilai Siswa Baru</h3>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              <div>
-                <label class="block text-xs font-semibold mb-1">Mata Pelajaran</label>
-                <select id="input-mapel-id" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
-                  ${mapelList
-                    .map(
-                      (mp) =>
-                        `<option value="${escapeHtml(mp.id)}" ${activeMapel && mp.id === activeMapel.id ? "selected" : ""}>${escapeHtml(mp.nama_mapel)}</option>`
-                    )
-                    .join("")}
-                </select>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold mb-1">NISN</label>
-                <input id="input-nisn" type="text" required placeholder="Contoh: 0081234567" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold mb-1">Nama Siswa</label>
-                <input id="input-nama" type="text" required placeholder="Nama lengkap siswa" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold mb-1">Kelas</label>
-                <input id="input-kelas" type="text" required placeholder="Contoh: XII A" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold mb-1">Nilai Awal</label>
-                <input id="input-nilai-awal" type="number" step="0.01" required placeholder="0 - 100" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold mb-1">Kehadiran</label>
-                <input id="input-nilai-kehadiran" type="number" step="0.01" value="100" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold mb-1">Nilai Akhir (Opsional)</label>
-                <input id="input-nilai-akhir" type="number" step="0.01" placeholder="Otomatis jika kosong" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold mb-1">Status</label>
-                <select id="input-status" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
-                  <option value="LULUS">LULUS</option>
-                  <option value="SUDAH PERBAIKAN">SUDAH PERBAIKAN</option>
-                  <option value="HARUS PERBAIKAN">HARUS PERBAIKAN</option>
-                </select>
-              </div>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold mb-1">Rincian Perbaikan</label>
-              <input id="input-detail" type="text" placeholder="Catatan perbaikan atau '-'" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
-            </div>
-            <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold">Simpan Nilai Siswa</button>
-          </form>
-
-          <div class="bg-rose-50/70 dark:bg-rose-950/20 rounded-2xl p-5 border border-rose-200 dark:border-rose-900/50 flex flex-wrap items-end justify-between gap-4">
-            <div class="flex flex-wrap items-end gap-3">
-              <div>
-                <label class="block text-xs font-bold text-rose-800 dark:text-rose-200 mb-1">Pilih Mapel Dihapus</label>
-                <select onchange="handleBulkDeleteMapelChange(this.value)" class="px-3 py-2 rounded-xl border border-rose-300 bg-white dark:bg-slate-900 text-sm font-semibold">
-                  <option value="">Semua Mapel</option>
-                  ${mapelList
-                    .map(
-                      (mp) =>
-                        `<option value="${escapeHtml(mp.id)}" ${deleteTargetMapel === mp.id ? "selected" : ""}>${escapeHtml(mp.nama_mapel)}</option>`
-                    )
-                    .join("")}
-                </select>
-              </div>
-              <div>
-                <label class="block text-xs font-bold text-rose-800 dark:text-rose-200 mb-1">Pilih Kelas Dihapus</label>
-                <select onchange="handleBulkDeleteKelasChange(this.value)" class="px-3 py-2 rounded-xl border border-rose-300 bg-white dark:bg-slate-900 text-sm font-semibold">
-                  <option value="">Semua Kelas di Mapel Ini</option>
-                  ${classesForDelete
-                    .map(
-                      (kls) =>
-                        `<option value="${escapeHtml(kls)}" ${bulkDeleteKelas === kls ? "selected" : ""}>${escapeHtml(kls)}</option>`
-                    )
-                    .join("")}
-                </select>
-              </div>
-              <button type="button" onclick="handleBulkDeleteSelected()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold">Hapus Mapel & Kelas Terpilih</button>
-            </div>
-            <button type="button" onclick="handleDeleteAllNilai()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Hapus Semua Nilai</button>
-          </div>
-
-          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden">
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse">
-                <thead>
-                  <tr class="bg-slate-50 dark:bg-slate-800/60 text-[11px] font-bold uppercase text-slate-500">
-                    <th class="px-4 py-3">SISWA</th>
-                    <th class="px-4 py-3">KELAS</th>
-                    <th class="px-4 py-3">AWAL</th>
-                    <th class="px-4 py-3">PERBAIKAN</th>
-                    <th class="px-4 py-3">KEHADIRAN</th>
-                    <th class="px-4 py-3">AKHIR</th>
-                    <th class="px-4 py-3">STATUS</th>
-                    <th class="px-4 py-3">AKSI</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${nilaiList
-                    .map(
-                      (r) => `
-                    <tr class="border-t border-slate-100 dark:border-slate-800 text-sm">
-                      <td class="px-4 py-3">
-                        <div class="font-bold">${escapeHtml(r.nama_siswa)}</div>
-                        <div class="text-xs text-slate-500">NISN: ${escapeHtml(r.nisn)}</div>
-                      </td>
-                      <td class="px-4 py-3">${escapeHtml(r.kelas)}</td>
-                      <td class="px-4 py-3 font-semibold">${escapeHtml(r.nilai_awal)}</td>
-                      <td class="px-4 py-3 font-semibold text-violet-600">${r.nilai_perbaikan ?? "-"}</td>
-                      <td class="px-4 py-3">${escapeHtml(r.nilai_kehadiran ?? 100)}</td>
-                      <td class="px-4 py-3 font-bold text-blue-600">${escapeHtml(r.nilai_akhir)}</td>
-                      <td class="px-4 py-3 text-xs font-bold">${escapeHtml(r.status)}</td>
-                      <td class="px-4 py-3 flex items-center gap-2">
-                        <button type="button" onclick="openEditNilaiModal('${escapeHtml(r.id)}')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold">Edit</button>
-                        <button type="button" onclick="deleteSingleNilai('${escapeHtml(r.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold">Hapus</button>
-                      </td>
-                    </tr>
-                  `
-                    )
-                    .join("")}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        `;
-      }
-
-      const menuItems = [
-        { id: "kelola-nilai", label: "Input & Perbaikan Nilai" },
-        { id: "kelola-mapel", label: "Mata Pelajaran & KKM" },
-        { id: "pengaturan-tampilan", label: "Pengaturan Tampilan" },
-        { id: "akun-admin", label: "Akun Admin" }
-      ];
-
       return `
-        <div class="space-y-6">
-          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <h2 class="text-xl font-extrabold">Panel Kelola Nilai & Pengaturan Admin</h2>
-                <p class="text-xs text-slate-500 mt-0.5">Kelola nilai siswa, hapus massal per mapel/kelas, serta atur tampilan Nilai Akhir & Kehadiran.</p>
-              </div>
-              <div class="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onclick="toggleQuickDisplaySetting('tampil_nilai_akhir')"
-                  class="px-3.5 py-2 rounded-xl text-xs font-bold border ${
-                    settingsData.tampil_nilai_akhir
-                      ? "bg-emerald-50 border-emerald-200 text-emerald-700"
-                      : "bg-amber-50 border-amber-200 text-amber-800"
-                  }"
-                >
-                  Nilai Akhir: ${settingsData.tampil_nilai_akhir ? "Ditampilkan" : "Dalam Proses"}
-                </button>
-                <button
-                  type="button"
-                  onclick="toggleQuickDisplaySetting('tampil_kehadiran')"
-                  class="px-3.5 py-2 rounded-xl text-xs font-bold border ${
-                    settingsData.tampil_kehadiran
-                      ? "bg-blue-50 border-blue-200 text-blue-700"
-                      : "bg-amber-50 border-amber-200 text-amber-800"
-                  }"
-                >
-                  Kehadiran: ${settingsData.tampil_kehadiran ? "Aktif" : "Dalam Proses"}
-                </button>
-              </div>
+        <section class="space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-4 p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div>
+              <h2 class="text-lg font-extrabold">Panel Administrasi Nilai & Portal</h2>
+              <p class="text-xs text-slate-500">Login sebagai: <strong>${escapeHtml(currentAdmin?.email || "Admin")}</strong></p>
             </div>
-
-            <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-              ${menuItems
-                .map(
-                  (item) => `
-                  <button
-                    type="button"
-                    onclick="setAdminTab('${item.id}')"
-                    class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition ${
-                      adminTab === item.id
-                        ? "bg-blue-600 text-white shadow-sm"
-                        : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700"
-                    }"
-                  >
-                    ${escapeHtml(item.label)}
-                  </button>
-                `
-                )
-                .join("")}
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="toggleQuickDisplaySetting('tampil_nilai_akhir')" class="px-3 py-1.5 rounded-xl text-xs font-bold border ${settingsData.tampil_nilai_akhir ? "bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-950/60 dark:border-emerald-800 dark:text-emerald-300" : "bg-slate-100 border-slate-300 text-slate-600 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300"}">
+                Nilai Akhir: ${settingsData.tampil_nilai_akhir ? "TAMPIL" : "PROSES"}
+              </button>
+              <button type="button" onclick="toggleQuickDisplaySetting('tampil_kehadiran')" class="px-3 py-1.5 rounded-xl text-xs font-bold border ${settingsData.tampil_kehadiran ? "bg-blue-50 border-blue-200 text-blue-700 dark:bg-blue-950/60 dark:border-blue-800 dark:text-blue-300" : "bg-slate-100 border-slate-300 text-slate-600 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300"}">
+                Kehadiran: ${settingsData.tampil_kehadiran ? "AKTIF" : "PROSES"}
+              </button>
+              <button type="button" onclick="handleLogoutAdmin()" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">
+                Keluar
+              </button>
             </div>
           </div>
 
-          ${subTabBody}
-        </div>
+          <div class="flex flex-wrap gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+            <button type="button" onclick="setAdminTab('kelola-nilai')" class="px-4 py-2 rounded-xl text-xs font-bold transition-colors ${adminTab === "kelola-nilai" ? "bg-blue-600 text-white" : "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"}">
+              Kelola Nilai Siswa (${nilaiList.length})
+            </button>
+            <button type="button" onclick="setAdminTab('kelola-mapel')" class="px-4 py-2 rounded-xl text-xs font-bold transition-colors ${adminTab === "kelola-mapel" ? "bg-blue-600 text-white" : "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"}">
+              Mata Pelajaran (${mapelList.length})
+            </button>
+            <button type="button" onclick="setAdminTab('pengaturan')" class="px-4 py-2 rounded-xl text-xs font-bold transition-colors ${adminTab === "pengaturan" ? "bg-blue-600 text-white" : "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"}">
+              Pengaturan Tampilan
+            </button>
+          </div>
+
+          ${
+            adminTab === "kelola-nilai"
+              ? `
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                    <h3 class="text-base font-extrabold">Input Nilai Siswa Manual</h3>
+                    <form onsubmit="handleManualInputNilai(event)" class="space-y-3">
+                      <div>
+                        <label class="block text-xs font-bold mb-1">Mata Pelajaran</label>
+                        <select id="input-mapel-id" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                          ${mapelList.map((mp) => `<option value="${escapeHtml(mp.id)}">${escapeHtml(mp.nama_mapel)}</option>`).join("")}
+                        </select>
+                      </div>
+                      <div class="grid grid-cols-2 gap-2">
+                        <div>
+                          <label class="block text-xs font-bold mb-1">NISN</label>
+                          <input id="input-nisn" type="text" required placeholder="008123..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+                        </div>
+                        <div>
+                          <label class="block text-xs font-bold mb-1">Kelas</label>
+                          <input id="input-kelas" type="text" required placeholder="XII A" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+                        </div>
+                      </div>
+                      <div>
+                        <label class="block text-xs font-bold mb-1">Nama Lengkap Siswa</label>
+                        <input id="input-nama" type="text" required placeholder="Nama Siswa" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+                      </div>
+                      <div class="grid grid-cols-3 gap-2">
+                        <div>
+                          <label class="block text-xs font-bold mb-1">Nilai Awal</label>
+                          <input id="input-nilai-awal" type="number" step="0.01" required placeholder="75" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+                        </div>
+                        <div>
+                          <label class="block text-xs font-bold mb-1">Kehadiran</label>
+                          <input id="input-nilai-kehadiran" type="number" step="0.01" value="100" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+                        </div>
+                        <div>
+                          <label class="block text-xs font-bold mb-1">Akhir (Ops)</label>
+                          <input id="input-nilai-akhir" type="number" step="0.01" placeholder="Auto" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+                        </div>
+                      </div>
+                      <div>
+                        <label class="block text-xs font-bold mb-1">Status Kelulusan</label>
+                        <select id="input-status" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                          <option value="LULUS">LULUS</option>
+                          <option value="HARUS PERBAIKAN">HARUS PERBAIKAN</option>
+                          <option value="SUDAH PERBAIKAN">SUDAH PERBAIKAN</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label class="block text-xs font-bold mb-1">Rincian Tugas Perbaikan</label>
+                        <input id="input-detail" type="text" placeholder="Contoh: Lengkapi catatan bab 2" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+                      </div>
+                      <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm">
+                        Simpan Data Nilai
+                      </button>
+                    </form>
+                  </div>
+
+                  <div class="lg:col-span-2 space-y-4">
+                    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-wrap items-end justify-between gap-3">
+                      <div class="flex flex-wrap items-end gap-2">
+                        <div>
+                          <label class="block text-[11px] font-bold text-slate-500 mb-1">Filter Hapus Mapel</label>
+                          <select onchange="handleBulkDeleteMapelChange(this.value)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold">
+                            <option value="">Semua Mapel</option>
+                            ${mapelList.map((mp) => `<option value="${escapeHtml(mp.id)}" ${bulkDeleteMapelId === mp.id ? "selected" : ""}>${escapeHtml(mp.nama_mapel)}</option>`).join("")}
+                          </select>
+                        </div>
+                        <div>
+                          <label class="block text-[11px] font-bold text-slate-500 mb-1">Filter Hapus Kelas</label>
+                          <select onchange="handleBulkDeleteKelasChange(this.value)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold">
+                            <option value="">Semua Kelas</option>
+                            ${bulkKelasOptions.map((k) => `<option value="${escapeHtml(k)}" ${bulkDeleteKelas === k ? "selected" : ""}>${escapeHtml(k)}</option>`).join("")}
+                          </select>
+                        </div>
+                        <button type="button" onclick="handleBulkDeleteSelected()" class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">
+                          Hapus Terpilih
+                        </button>
+                      </div>
+                      <button type="button" onclick="handleDeleteAllNilai()" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">
+                        Kosongkan Semua Nilai
+                      </button>
+                    </div>
+
+                    <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                      <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                          <thead>
+                            <tr class="bg-slate-100/80 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[11px] font-bold uppercase text-slate-600 dark:text-slate-300">
+                              <th class="px-4 py-3">Siswa</th>
+                              <th class="px-4 py-3">Mapel / Kelas</th>
+                              <th class="px-4 py-3 text-right">Awal / Perb / Akhir</th>
+                              <th class="px-4 py-3">Status</th>
+                              <th class="px-4 py-3 text-right">Aksi</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            ${
+                              nilaiList.length
+                                ? nilaiList
+                                    .map((row) => {
+                                      const mpName = mapelList.find((m) => m.id === row.mapel_id)?.nama_mapel || "-";
+                                      return `
+                                        <tr class="border-b border-slate-200/80 dark:border-slate-800 text-xs">
+                                          <td class="px-4 py-3">
+                                            <div class="font-bold text-slate-900 dark:text-white">${escapeHtml(row.nama_siswa)}</div>
+                                            <div class="font-mono text-slate-500">${escapeHtml(row.nisn)}</div>
+                                          </td>
+                                          <td class="px-4 py-3">
+                                            <div class="font-semibold">${escapeHtml(mpName)}</div>
+                                            <div class="text-slate-500">${escapeHtml(row.kelas)}</div>
+                                          </td>
+                                          <td class="px-4 py-3 text-right font-mono">
+                                            ${escapeHtml(row.nilai_awal)} / ${row.nilai_perbaikan ?? "-"} / <strong>${escapeHtml(row.nilai_akhir)}</strong>
+                                          </td>
+                                          <td class="px-4 py-3">${renderStatusBadge(row.status)}</td>
+                                          <td class="px-4 py-3 text-right space-x-1">
+                                            <button type="button" onclick="openEditNilaiModal('${escapeHtml(row.id)}')" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold">Edit</button>
+                                            <button type="button" onclick="deleteSingleNilai('${escapeHtml(row.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold">Hapus</button>
+                                          </td>
+                                        </tr>
+                                      `;
+                                    })
+                                    .join("")
+                                : `<tr><td colspan="5" class="px-4 py-8 text-center text-xs text-slate-500">Belum ada data nilai siswa.</td></tr>`
+                            }
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              `
+              : adminTab === "kelola-mapel"
+              ? `
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                    <h3 class="text-base font-extrabold">Tambah Mata Pelajaran</h3>
+                    <form onsubmit="handleSaveMapelSubmit(event)" class="space-y-3">
+                      <div>
+                        <label class="block text-xs font-bold mb-1">Nama Mata Pelajaran</label>
+                        <input id="mapel-nama" type="text" required placeholder="Contoh: Bahasa Indonesia" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+                      </div>
+                      <div>
+                        <label class="block text-xs font-bold mb-1">Guru Pengampu</label>
+                        <input id="mapel-guru" type="text" placeholder="Nama Guru & Gelar" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+                      </div>
+                      <div>
+                        <label class="block text-xs font-bold mb-1">KKM</label>
+                        <input id="mapel-kkm" type="number" value="75" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+                      </div>
+                      <div>
+                        <label class="block text-xs font-bold mb-1">Daftar Kelas (pisahkan koma)</label>
+                        <input id="mapel-kelas" type="text" placeholder="X-1, X-2, XI-A" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+                      </div>
+                      <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm">
+                        Simpan Mata Pelajaran
+                      </button>
+                    </form>
+                  </div>
+                  <div class="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    ${mapelList
+                      .map(
+                        (mp) => `
+                          <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between gap-3">
+                            <div>
+                              <div class="flex items-start justify-between gap-2">
+                                <h4 class="font-extrabold text-base">${escapeHtml(mp.nama_mapel)}</h4>
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300">KKM ${escapeHtml(mp.kkm)}</span>
+                              </div>
+                              <p class="text-xs text-slate-500 mt-1">${escapeHtml(mp.guru_pengampu || "-")}</p>
+                              <div class="flex flex-wrap gap-1.5 mt-3">
+                                ${(mp.kelas_terhubung || [])
+                                  .map((k) => `<span class="px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 dark:bg-slate-800">${escapeHtml(k)}</span>`)
+                                  .join("")}
+                              </div>
+                            </div>
+                            <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+                              <button type="button" onclick="handleDeleteMapel('${escapeHtml(mp.id)}')" class="text-xs font-bold text-rose-600 hover:underline">Hapus Mapel</button>
+                            </div>
+                          </div>
+                        `
+                      )
+                      .join("")}
+                  </div>
+                </div>
+              `
+              : `
+                <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm max-w-3xl">
+                  <h3 class="text-base font-extrabold mb-4">Pengaturan Identitas & Tampilan Portal</h3>
+                  <form onsubmit="handleSaveDisplaySettings(event)" class="space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div>
+                        <label class="block text-xs font-bold mb-1">Kode Logo</label>
+                        <input id="cfg-kode-logo" type="text" value="${escapeHtml(settingsData.kode_logo)}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+                      </div>
+                      <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold mb-1">URL Gambar Logo (Opsional)</label>
+                        <input id="cfg-url-logo" type="text" value="${escapeHtml(settingsData.url_logo)}" placeholder="https://..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+                      </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label class="block text-xs font-bold mb-1">Nama Aplikasi / Sekolah</label>
+                        <input id="cfg-nama-aplikasi" type="text" value="${escapeHtml(settingsData.nama_aplikasi)}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+                      </div>
+                      <div>
+                        <label class="block text-xs font-bold mb-1">Subjudul Aplikasi</label>
+                        <input id="cfg-subjudul-aplikasi" type="text" value="${escapeHtml(settingsData.subjudul_aplikasi)}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+                      </div>
+                    </div>
+                    <div>
+                      <label class="block text-xs font-bold mb-1">Badge Hero</label>
+                      <input id="cfg-badge-hero" type="text" value="${escapeHtml(settingsData.badge_hero)}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-bold mb-1">Judul Utama Dasbor</label>
+                      <input id="cfg-judul-dasbor" type="text" value="${escapeHtml(settingsData.judul_dasbor)}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-bold mb-1">Deskripsi Dasbor</label>
+                      <textarea id="cfg-deskripsi-dasbor" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">${escapeHtml(settingsData.deskripsi_dasbor)}</textarea>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold mb-1">Teks Berjalan (Marquee)</label>
+                        <input id="cfg-teks-berjalan" type="text" value="${escapeHtml(settingsData.teks_berjalan)}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+                      </div>
+                      <div>
+                        <label class="block text-xs font-bold mb-1">Arah Marquee</label>
+                        <select id="cfg-arah-teks" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                          <option value="rtl" ${settingsData.arah_teks_berjalan === "rtl" ? "selected" : ""}>Kanan ke Kiri (RTL)</option>
+                          <option value="ltr" ${settingsData.arah_teks_berjalan === "ltr" ? "selected" : ""}>Kiri ke Kanan (LTR)</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div>
+                        <label class="block text-xs font-bold mb-1">Tampilkan Nilai Akhir</label>
+                        <select id="cfg-tampil-nilai-akhir" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                          <option value="tampil" ${settingsData.tampil_nilai_akhir ? "selected" : ""}>Tampilkan</option>
+                          <option value="proses" ${!settingsData.tampil_nilai_akhir ? "selected" : ""}>Dalam Proses</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label class="block text-xs font-bold mb-1">Bobot Kehadiran (20%)</label>
+                        <select id="cfg-tampil-kehadiran" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                          <option value="aktif" ${settingsData.tampil_kehadiran ? "selected" : ""}>Aktif</option>
+                          <option value="proses" ${!settingsData.tampil_kehadiran ? "selected" : ""}>Dalam Proses</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label class="block text-xs font-bold mb-1">Teks Footer</label>
+                        <input id="cfg-teks-footer" type="text" value="${escapeHtml(settingsData.teks_footer)}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+                      </div>
+                    </div>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm">
+                      Simpan Pengaturan Tampilan
+                    </button>
+                  </form>
+                </div>
+              `
+          }
+        </section>
       `;
     }
 
     function renderAll() {
-      const root = document.getElementById("app");
-      if (!root) return;
+      const appEl = document.getElementById("app");
+      if (!appEl) return;
 
-      if (!selectedMapelId && mapelList.length > 0) {
-        selectedMapelId = mapelList[0].id;
-      }
+      const marqueeClass = settingsData.arah_teks_berjalan === "ltr" ? "animate-marquee-ltr" : "animate-marquee-rtl";
 
-      const activeTabContent = activeTab === "admin" ? renderAdminView() : renderDasborView();
-
-      root.innerHTML = `
-        <div class="min-h-screen flex flex-col">
-          <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-              <div class="flex items-center gap-3 min-w-0">
-                <div class="w-10 h-10 rounded-xl bg-blue-600 text-white font-extrabold flex items-center justify-center shrink-0">
-                  ${escapeHtml(settingsData.kode_logo || "S1")}
-                </div>
-                <div class="truncate">
-                  <div class="text-sm sm:text-base font-extrabold truncate">${escapeHtml(settingsData.nama_aplikasi)}</div>
-                  <div class="text-[11px] text-slate-500 truncate">${escapeHtml(settingsData.subjudul_aplikasi)}</div>
-                </div>
-              </div>
-
-              <div class="flex items-center gap-2">
-                <button type="button" onclick="setActiveTab('dasbor')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold ${
-                  activeTab === "dasbor"
-                    ? "bg-blue-600 text-white"
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200"
-                }">Dasbor</button>
-                <button type="button" onclick="setActiveTab('admin')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold ${
-                  activeTab === "admin"
-                    ? "bg-blue-600 text-white"
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200"
-                }">Admin</button>
-                <button type="button" onclick="toggleDarkMode()" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800">
-                  ${isDarkMode ? "☀️" : "🌙"}
-                </button>
+      appEl.innerHTML = `
+        <header class="sticky top-0 z-40 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+          <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              ${
+                settingsData.url_logo
+                  ? `<img src="${escapeHtml(settingsData.url_logo)}" alt="Logo" class="w-10 h-10 rounded-xl object-cover border border-slate-200 dark:border-slate-700" />`
+                  : `<div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white font-extrabold flex items-center justify-center text-sm shadow-md">${escapeHtml(settingsData.kode_logo)}</div>`
+              }
+              <div>
+                <div class="font-extrabold text-sm sm:text-base tracking-tight leading-none">${escapeHtml(settingsData.nama_aplikasi)}</div>
+                <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">${escapeHtml(settingsData.subjudul_aplikasi)}</div>
               </div>
             </div>
-          </header>
 
-          <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
-            ${activeTabContent}
-          </main>
-
-          <footer class="border-t border-slate-200 dark:border-slate-800 py-5 text-center text-xs text-slate-500">
-            ${escapeHtml(settingsData.teks_footer)}
-          </footer>
-        </div>
-      `;
-    }
-
-    function subscribeFirestoreRealtime() {
-      if (!ensureFirebaseInitialized() || !db) return;
-
-      onSnapshot(
-        doc(db, "pengaturan_tampilan", "default"),
-        (snap) => {
-          if (snap.exists()) {
-            settingsData = { ...settingsData, ...snap.data() };
-            renderAll();
+            <nav class="flex items-center gap-2">
+              <button type="button" onclick="setActiveTab('dasbor')" class="px-3.5 py-2 rounded-xl text-xs font-bold transition-colors ${activeTab === "dasbor" ? "bg-blue-600 text-white shadow-sm" : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"}">
+                Dasbor Nilai
+              </button>
+              <button type="button" onclick="setActiveTab('admin')" class="px-3.5 py-2 rounded-xl text-xs font-bold transition-colors ${activeTab === "admin" ? "bg-blue-600 text-white shadow-sm" : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"}">
+                ${currentAdmin ? "Panel Admin" : "Login Admin"}
+              </button>
+              <button type="button" onclick="toggleDarkMode()" title="Ubah Tema" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-800">
+                ${isDarkMode ? "☀️" : "🌙"}
+              </button>
+            </nav>
+          </div>
+          ${
+            settingsData.teks_berjalan
+              ? `<div class="bg-blue-600 text-white text-xs font-medium py-1.5 overflow-hidden">
+                  <div class="${marqueeClass}">${escapeHtml(settingsData.teks_berjalan)}</div>
+                </div>`
+              : ""
           }
-        },
-        (err) => {
-          showConnectionError("Gagal memuat pengaturan tampilan dari Firebase: " + err.message);
-        }
-      );
+        </header>
 
-      onSnapshot(
-        collection(db, "mata_pelajaran"),
-        (snap) => {
-          mapelList = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-          renderAll();
-        },
-        (err) => {
-          showConnectionError("Gagal memuat mata pelajaran dari Firebase: " + err.message);
-        }
-      );
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+          ${
+            activeTab === "dasbor"
+              ? renderDasborView()
+              : currentAdmin
+              ? renderAdminPanelView()
+              : renderAdminLoginView()
+          }
+        </main>
 
-      onSnapshot(
-        collection(db, "nilai_asas"),
-        (snap) => {
-          nilaiList = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-          mapelList = mapelList.map((mp) => {
-            const extraKelas = nilaiList
-              .filter((n) => n.mapel_id === mp.id && n.kelas)
-              .map((n) => String(n.kelas).trim());
-            const merged = new Map();
-            [...(mp.kelas_terhubung || []), ...extraKelas].forEach((k) => {
-              const clean = String(k || "").trim();
-              if (clean && !merged.has(clean.toLowerCase())) {
-                merged.set(clean.toLowerCase(), clean);
-              }
-            });
-            return { ...mp, kelas_terhubung: Array.from(merged.values()) };
-          });
-          renderAll();
-        },
-        (err) => {
-          showConnectionError("Gagal memuat data nilai dari Firebase: " + err.message);
-        }
-      );
+        <footer class="border-t border-slate-200 dark:border-slate-800 py-5 text-center text-xs text-slate-500 dark:text-slate-400">
+          <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+            <span>© ${new Date().getFullYear()} ${escapeHtml(settingsData.nama_aplikasi)}</span>
+            <span class="font-semibold">${escapeHtml(settingsData.teks_footer)}</span>
+          </div>
+        </footer>
+      `;
     }
 
     function initApp() {
@@ -1578,7 +1483,6 @@ const firebaseConfig = {
       hasInitializedApp = true;
 
       if (IS_PREVIEW || !ensureFirebaseInitialized()) {
-        currentAdmin = { email: "preview@sman1kadipaten.sch.id" };
         seedPreviewData();
         renderAll();
         return;
@@ -1590,15 +1494,30 @@ const firebaseConfig = {
         renderAll();
       });
 
-      subscribeFirestoreRealtime();
+      onSnapshot(doc(db, "pengaturan_tampilan", "default"), (snap) => {
+        if (snap.exists()) {
+          settingsData = { ...settingsData, ...snap.data() };
+          renderAll();
+        }
+      });
+
+      onSnapshot(collection(db, "mata_pelajaran"), (snap) => {
+        mapelList = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        if (!selectedMapelId && mapelList.length > 0) {
+          selectedMapelId = mapelList[0].id;
+        }
+        renderAll();
+      });
+
+      onSnapshot(collection(db, "nilai_asas"), (snap) => {
+        nilaiList = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        renderAll();
+      });
+
       renderAll();
     }
 
-    window.addEventListener("DOMContentLoaded", initApp);
-    if (document.readyState === "interactive" || document.readyState === "complete") {
-      initApp();
-    }
+    initApp();
   </script>
 </body>
 </html>
-<!-- ... existing code ... -->
