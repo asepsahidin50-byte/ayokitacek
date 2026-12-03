@@ -386,6 +386,7 @@
   messagingSenderId: "520606316252",
   appId: "1:520606316252:web:6ca2ba5eef05a5e235e619"
     };
+    };
 
     let firebaseApp = null;
     let auth = null;
@@ -943,18 +944,14 @@
       if (!selectedMapelId && mapelList.length > 0) {
         selectedMapelId = mapelList[0].id;
       }
+      const activeMapel = mapelList.find(m => m.id === selectedMapelId) || mapelList[0] || null;
 
-      const activeMapel = mapelList.find(m => m.id === selectedMapelId) || null;
-      const availableKelas = activeMapel
-        ? Array.from(new Set([
-            ...(activeMapel.kelas_terhubung || []),
-            ...nilaiList.filter(n => n.mapel_id === activeMapel.id).map(n => n.kelas)
-          ])).filter(Boolean)
-        : [];
-
-      if (activeMapel && !selectedKelas && availableKelas.length > 0) {
-        selectedKelas = availableKelas[0];
-      }
+      const kelasFromMapel = activeMapel?.kelas_terhubung || [];
+      const kelasFromNilai = nilaiList
+        .filter(row => !activeMapel || row.mapel_id === activeMapel.id)
+        .map(row => row.kelas)
+        .filter(Boolean);
+      const availableKelas = Array.from(new Set([...kelasFromMapel, ...kelasFromNilai]));
 
       const filteredRows = nilaiList.filter(row => {
         if (activeMapel && row.mapel_id !== activeMapel.id) return false;
@@ -972,6 +969,22 @@
       const kkm = activeMapel ? Number(activeMapel.kkm) : 75;
       const showNilaiAkhir = uiSettings.tampil_nilai_akhir !== false;
       const showKehadiran = uiSettings.tampil_kehadiran !== false;
+
+      function getDisplayNilaiAkhir(row) {
+        const hasPerbaikan = row.nilai_perbaikan !== null && row.nilai_perbaikan !== undefined && row.nilai_perbaikan !== '';
+        const baseScore = hasPerbaikan ? Number(row.nilai_perbaikan) : Number(row.nilai_awal ?? 0);
+        const hadirScore = Number(row.nilai_kehadiran ?? 100);
+
+        if (!showKehadiran) {
+          return baseScore;
+        }
+
+        if (row.nilai_akhir !== null && row.nilai_akhir !== undefined && row.nilai_akhir !== '' && !isNaN(Number(row.nilai_akhir))) {
+          return Number(row.nilai_akhir);
+        }
+
+        return Math.round(((baseScore * 0.8) + (hadirScore * 0.2)) * 100) / 100;
+      }
 
       return `
         <div class="space-y-6">
@@ -1079,14 +1092,7 @@
                       </td>
                     </tr>
                   ` : filteredRows.map((row, index) => {
-                    const baseScore = (row.nilai_perbaikan !== null && row.nilai_perbaikan !== undefined && row.nilai_perbaikan !== '')
-                      ? Number(row.nilai_perbaikan)
-                      : Number(row.nilai_awal ?? 0);
-                    const nilaiFinal = showKehadiran
-                      ? (row.nilai_akhir !== null && row.nilai_akhir !== undefined
-                          ? Number(row.nilai_akhir)
-                          : Math.round(((baseScore * 0.8) + (Number(row.nilai_kehadiran ?? 100) * 0.2)) * 100) / 100)
-                      : baseScore;
+                    const nilaiFinal = getDisplayNilaiAkhir(row);
                     const passedKKM = showNilaiAkhir && nilaiFinal >= kkm;
                     const badgeClass = row.status === 'LULUS'
                       ? 'bg-emerald-100 text-emerald-800'
@@ -1429,34 +1435,55 @@
     window.handleSaveEditNilai = async (e) => {
       e.preventDefault();
       const id = document.getElementById('edit-nilai-id').value;
+      const existingRow = nilaiList.find(n => n.id === id) || {};
       const rawPerbaikan = document.getElementById('edit-nilai-perbaikan').value;
+      const hasPerbaikan = rawPerbaikan !== '' && !isNaN(parseFloat(rawPerbaikan));
+      const nilaiAwalVal = parseFloat(document.getElementById('edit-nilai-awal').value) || 0;
+      const nilaiPerbaikanVal = hasPerbaikan ? parseFloat(rawPerbaikan) : null;
+      const nilaiKehadiranVal = parseFloat(document.getElementById('edit-nilai-kehadiran').value) || 0;
+      const rawAkhirInput = parseFloat(document.getElementById('edit-nilai-akhir').value);
+      const baseScore = hasPerbaikan ? nilaiPerbaikanVal : nilaiAwalVal;
+      const useKehadiran = uiSettings.tampil_kehadiran !== false;
+      const computedNilaiAkhir = !isNaN(rawAkhirInput)
+        ? rawAkhirInput
+        : (useKehadiran ? Math.round(((baseScore * 0.8) + (nilaiKehadiranVal * 0.2)) * 100) / 100 : baseScore);
+
       const updates = {
         nisn: document.getElementById('edit-nisn').value.trim(),
         kelas: document.getElementById('edit-kelas').value.trim(),
         nama_siswa: document.getElementById('edit-nama').value.trim(),
-        nilai_awal: parseFloat(document.getElementById('edit-nilai-awal').value),
-        nilai_perbaikan: rawPerbaikan !== '' ? parseFloat(rawPerbaikan) : null,
-        nilai_kehadiran: parseFloat(document.getElementById('edit-nilai-kehadiran').value) || 0,
-        nilai_akhir: parseFloat(document.getElementById('edit-nilai-akhir').value),
+        nilai_awal: nilaiAwalVal,
+        nilai_perbaikan: nilaiPerbaikanVal,
+        nilai_kehadiran: nilaiKehadiranVal,
+        nilai_akhir: computedNilaiAkhir,
         status: document.getElementById('edit-status').value,
         detail_perbaikan: document.getElementById('edit-detail').value.trim() || '-',
         updated_at: new Date().toISOString()
       };
 
-      if (IS_PREVIEW) {
-        nilaiList = nilaiList.map(n => n.id === id ? { ...n, ...updates } : n);
-        closeEditModal();
-        showToast('Perubahan nilai siswa berhasil disimpan.');
-        renderAll();
+      // Sinkronkan filter dasbor agar siswa yang baru diedit langsung terlihat di dasbor
+      if (existingRow.mapel_id) {
+        selectedMapelId = existingRow.mapel_id;
+      }
+      if (updates.kelas) {
+        selectedKelas = updates.kelas;
+      }
+
+      // Perbarui state lokal segera agar respons instan di dasbor maupun kelola nilai
+      nilaiList = nilaiList.map(n => n.id === id ? { ...n, ...updates } : n);
+      closeEditModal();
+      renderAll();
+
+      if (IS_PREVIEW || !db) {
+        showToast('Perubahan nilai siswa berhasil disimpan dan tampil di dasbor.');
         return;
       }
 
       try {
         await updateDoc(doc(db, 'nilai_asas', id), updates);
-        closeEditModal();
-        showToast('Perubahan nilai berhasil diperbarui di Firebase.');
+        showToast('Perubahan nilai berhasil diperbarui di Firebase & dasbor.');
       } catch (err) {
-        showToast('Gagal menyimpan perubahan: ' + err.message);
+        showToast('Gagal menyimpan perubahan ke Firebase: ' + err.message);
       }
     };
 
@@ -1495,40 +1522,49 @@
     };
 
     window.confirmBulkDeleteByFilter = () => {
-      if (!bulkDeleteMapelId) {
+      const effectiveMapelId = bulkDeleteMapelId || mapelList[0]?.id || '';
+      if (!effectiveMapelId) {
         showToast('Pilih Mata Pelajaran terlebih dahulu.');
         return;
       }
-      const m = mapelList.find(mp => mp.id === bulkDeleteMapelId);
-      const targets = nilaiList.filter(n =>
-        n.mapel_id === bulkDeleteMapelId &&
-        (bulkDeleteKelas === 'SEMUA' || n.kelas === bulkDeleteKelas)
-      );
+      const m = mapelList.find(mp => mp.id === effectiveMapelId);
+      const selectedClassNorm = String(bulkDeleteKelas || 'SEMUA').trim().toLowerCase();
+
+      const targets = nilaiList.filter(n => {
+        const sameMapel = String(n.mapel_id || '') === String(effectiveMapelId);
+        if (!sameMapel) return false;
+        if (selectedClassNorm === 'semua') return true;
+        return String(n.kelas || '').trim().toLowerCase() === selectedClassNorm;
+      });
 
       if (targets.length === 0) {
         showToast('Tidak ada data nilai pada pilihan mapel/kelas tersebut.');
         return;
       }
 
-      const labelKelas = bulkDeleteKelas === 'SEMUA' ? 'Semua Kelas' : `Kelas ${bulkDeleteKelas}`;
+      const labelKelas = selectedClassNorm === 'semua' ? 'Semua Kelas' : `Kelas ${bulkDeleteKelas}`;
       openConfirmModal(
         'Hapus Massal Per Mapel & Kelas',
         `Yakin ingin menghapus ${targets.length} data nilai untuk ${m?.nama_mapel || 'Mapel'} (${labelKelas})?`,
         async () => {
-          if (IS_PREVIEW) {
-            const ids = new Set(targets.map(t => t.id));
-            nilaiList = nilaiList.filter(n => !ids.has(n.id));
+          const idSet = new Set(targets.map(t => t.id));
+
+          if (IS_PREVIEW || !db) {
+            nilaiList = nilaiList.filter(n => !idSet.has(n.id));
             showToast(`${targets.length} data nilai berhasil dihapus.`);
             renderAll();
             return;
           }
+
           try {
             const batch = writeBatch(db);
             targets.forEach(t => batch.delete(doc(db, 'nilai_asas', t.id)));
             await batch.commit();
+            nilaiList = nilaiList.filter(n => !idSet.has(n.id));
             showToast(`${targets.length} data nilai berhasil dihapus dari Firebase.`);
+            renderAll();
           } catch (err) {
-            showToast('Gagal hapus massal: ' + err.message);
+            showToast('Gagal hapus massal: ' + (err?.message || 'Error tidak diketahui'));
           }
         }
       );
